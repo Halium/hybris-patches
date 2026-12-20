@@ -12,10 +12,10 @@ Change-Id: Ib4bacb8a00bdd70dcd99c1521af59b43148adf5c
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 5d4a1ffd63..698446b132 100644
+index 487ff76..0160edb 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
-@@ -271,8 +271,9 @@ on init
+@@ -281,8 +281,9 @@ on init
      chown system package_info /config/sdcardfs
  
      # Mount binderfs

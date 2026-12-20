@@ -14,10 +14,10 @@ Change-Id: I98090cf977d3c3c3e4fbbda3a244c0823e1bb5b3
  2 files changed, 28 insertions(+), 2 deletions(-)
 
 diff --git a/libs/gui/Surface.cpp b/libs/gui/Surface.cpp
-index cabc1773e0..a75db13c6d 100644
+index 48fc5be..7873d2d 100644
 --- a/libs/gui/Surface.cpp
 +++ b/libs/gui/Surface.cpp
-@@ -195,11 +195,17 @@ sp<Surface> Surface::from(ANativeWindow* anw) {
+@@ -256,11 +256,17 @@ bool Surface::areSurfacesEquivalent(const sp<Surface>& a, const sp<Surface>& b)
  
  #ifndef NO_BINDER
  sp<ISurfaceComposer> Surface::composerService() const {
@@ -37,7 +37,7 @@ index cabc1773e0..a75db13c6d 100644
  }
  #endif
  
-@@ -256,6 +262,10 @@ status_t Surface::getLastQueuedBuffer(sp<GraphicBuffer>* outBuffer,
+@@ -322,6 +328,10 @@ status_t Surface::getLastQueuedBuffer(sp<GraphicBuffer>* outBuffer,
  status_t Surface::getDisplayRefreshCycleDuration(nsecs_t* outRefreshDuration) {
      ATRACE_CALL();
  
@@ -48,7 +48,7 @@ index cabc1773e0..a75db13c6d 100644
  #ifdef NO_BINDER
      (void)outRefreshDuration;
      return INVALID_OPERATION;
-@@ -1478,6 +1488,10 @@ int Surface::queueBuffers(const std::vector<BatchQueuedBuffer>& buffers,
+@@ -1580,6 +1590,10 @@ int Surface::queueBuffers(const std::vector<BatchQueuedBuffer>& buffers,
  }
  
  void Surface::querySupportedTimestampsLocked() const {
@@ -59,7 +59,7 @@ index cabc1773e0..a75db13c6d 100644
  #ifdef NO_BINDER
      LOG_ALWAYS_FATAL("Surface::querySupportedTimestampsLocked not supported in NO_BINDER mode");
  #else
-@@ -3042,6 +3056,10 @@ void Surface::ProducerListenerProxy::onBuffersDiscarded(const std::vector<int32_
+@@ -3229,6 +3243,10 @@ void Surface::ProducerListenerProxy::onBuffersDiscarded(const std::vector<int32_
  
  status_t Surface::setFrameRate(float frameRate, int8_t compatibility,
                                 int8_t changeFrameRateStrategy) {
@@ -71,10 +71,10 @@ index cabc1773e0..a75db13c6d 100644
                                                          changeFrameRateStrategy);
      SURF_LOGE_IF(err, "IGraphicBufferProducer::setFrameRate(%.2f) returned %s", frameRate,
 diff --git a/libs/gui/SurfaceComposerClient.cpp b/libs/gui/SurfaceComposerClient.cpp
-index 8546b0c361..3122bdda72 100644
+index d10624d..5c29d95 100644
 --- a/libs/gui/SurfaceComposerClient.cpp
 +++ b/libs/gui/SurfaceComposerClient.cpp
-@@ -106,8 +106,12 @@ ComposerService::ComposerService() : Singleton<ComposerService>() {
+@@ -109,8 +109,12 @@ ComposerService::ComposerService() : Singleton<ComposerService>() {
  }
  
  bool ComposerService::connectLocked() {
@@ -87,7 +87,7 @@ index 8546b0c361..3122bdda72 100644
      if (mComposerService == nullptr) {
          return false; // fatal error or permission problem
      }
-@@ -152,8 +156,12 @@ ComposerServiceAIDL::ComposerServiceAIDL() : Singleton<ComposerServiceAIDL>() {
+@@ -155,8 +159,12 @@ ComposerServiceAIDL::ComposerServiceAIDL() : Singleton<ComposerServiceAIDL>() {
  }
  
  bool ComposerServiceAIDL::connectLocked() {

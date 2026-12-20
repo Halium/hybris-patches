@@ -32,10 +32,10 @@ Change-Id: Ic365efd6f8ea957df39789b9d7d9b8e4801a8deb
  create mode 100644 java/halium_noop.go
 
 diff --git a/Android.bp b/Android.bp
-index b0106125e..a7378f537 100644
+index 7c1d096..cf0c423 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -189,9 +189,11 @@ build_prop {
+@@ -226,9 +226,11 @@ build_prop {
      name: "system-build.prop",
      stem: "build.prop",
      product_config: ":product_config",
@@ -51,11 +51,11 @@ index b0106125e..a7378f537 100644
          targets: [
              "droidcore-unbundled",
 diff --git a/android/arch.go b/android/arch.go
-index 318ab4513..005c3decc 100644
+index 3eec261..fc9d32f 100644
 --- a/android/arch.go
 +++ b/android/arch.go
-@@ -455,6 +455,18 @@ func (o *osTransitionMutator) Split(ctx BaseModuleContext) []string {
- 		return []string{""}
+@@ -463,6 +463,18 @@ func (o *osTransitionMutator) split(ctx BaseModuleContext) ([]string, *allOsInfo
+ 		return []string{""}, nil
  	}
  
 +	// Halium: force-disabled modules (e.g. no-op Java stubs) don't need OS
@@ -73,8 +73,8 @@ index 318ab4513..005c3decc 100644
  	moduleOSList := moduleOSList(ctx, base)
  
  	// If there are no supported OSes then disable the module.
-@@ -614,6 +626,14 @@ func (a *archTransitionMutator) Split(ctx BaseModuleContext) []string {
- 		return []string{""}
+@@ -737,6 +749,14 @@ func (a *archTransitionMutator) split(ctx BaseModuleContext) ([]string, *allArch
+ 		return []string{""}, nil
  	}
  
 +	// Halium: force-disabled modules don't need arch variants. Check
@@ -89,10 +89,10 @@ index 318ab4513..005c3decc 100644
  	if os == CommonOS {
  		// Do not create arch specific variants for the CommonOS variant.
 diff --git a/android/gen_notice.go b/android/gen_notice.go
-index 1e693d2d6..7e5ae6938 100644
+index f87066f..885f0bf 100644
 --- a/android/gen_notice.go
 +++ b/android/gen_notice.go
-@@ -69,6 +69,11 @@ func (s *genNoticeBuildRules) GenerateBuildActions(ctx SingletonContext) {
+@@ -71,6 +71,11 @@ func (s *genNoticeBuildRules) GenerateBuildActions(ctx SingletonContext) {
  		if ctx.Failed() {
  			return
  		}
@@ -105,10 +105,10 @@ index 1e693d2d6..7e5ae6938 100644
  			proptools.StringDefault(gm.ArtifactName, defaultName),
  			BuildNoticeFromLicenseDataArgs{
 diff --git a/android/paths.go b/android/paths.go
-index cbd2ab435..68b92e42e 100644
+index 12d15ad..32958e0 100644
 --- a/android/paths.go
 +++ b/android/paths.go
-@@ -687,9 +687,22 @@ func (p OutputPaths) Strings() []string {
+@@ -727,9 +727,22 @@ func (p OutputPaths) Strings() []string {
  func getPathsFromModuleDep(ctx ModuleWithDepsPathContext, path, moduleName, tag string) (Paths, error) {
  	module := GetModuleProxyFromPathDep(ctx, moduleName, tag)
  	if module.IsNil() {
@@ -132,7 +132,7 @@ index cbd2ab435..68b92e42e 100644
  	}
  
 diff --git a/ci_tests/Android.bp b/ci_tests/Android.bp
-index d975229ab..6cac4af57 100644
+index d975229..6cac4af 100644
 --- a/ci_tests/Android.bp
 +++ b/ci_tests/Android.bp
 @@ -15,6 +15,7 @@ bootstrap_go_package {
@@ -145,7 +145,7 @@ index d975229ab..6cac4af57 100644
      ],
 diff --git a/ci_tests/halium_noop.go b/ci_tests/halium_noop.go
 new file mode 100644
-index 000000000..e4b0fd28b
+index 0000000..e4b0fd2
 --- /dev/null
 +++ b/ci_tests/halium_noop.go
 @@ -0,0 +1,22 @@
@@ -172,10 +172,10 @@ index 000000000..e4b0fd28b
 +	}
 +}
 diff --git a/genrule/genrule.go b/genrule/genrule.go
-index d7d40ab7c..d7aa29866 100644
+index 000e2d2..25a0d3b 100644
 --- a/genrule/genrule.go
 +++ b/genrule/genrule.go
-@@ -634,6 +634,12 @@ func (g *Module) generateCommonBuildActions(ctx android.ModuleContext) {
+@@ -633,6 +633,12 @@ func (g *Module) generateCommonBuildActions(ctx android.ModuleContext) {
  					if loc, ok := locationLabels[label]; ok {
  						paths := loc.Paths(cmd)
  						if len(paths) == 0 {
@@ -188,7 +188,7 @@ index d7d40ab7c..d7aa29866 100644
  							return reportError("label %q has no files", label)
  						} else if len(paths) > 1 {
  							return reportError("label %q has multiple files, use $(locations %s) to reference it",
-@@ -648,6 +654,10 @@ func (g *Module) generateCommonBuildActions(ctx android.ModuleContext) {
+@@ -647,6 +653,10 @@ func (g *Module) generateCommonBuildActions(ctx android.ModuleContext) {
  					if loc, ok := locationLabels[label]; ok {
  						paths := loc.Paths(cmd)
  						if len(paths) == 0 {
@@ -201,7 +201,7 @@ index d7d40ab7c..d7aa29866 100644
  						return strings.Join(proptools.ShellEscapeList(paths), " "), nil
 diff --git a/halium.diff b/halium.diff
 new file mode 100644
-index 000000000..7a014c54d
+index 0000000..7a014c5
 --- /dev/null
 +++ b/halium.diff
 @@ -0,0 +1,353 @@
@@ -560,7 +560,7 @@ index 000000000..7a014c54d
 + 
 diff --git a/halium_ignored_modules.list b/halium_ignored_modules.list
 new file mode 100644
-index 000000000..9ed1719ce
+index 0000000..9ed1719
 --- /dev/null
 +++ b/halium_ignored_modules.list
 @@ -0,0 +1,125 @@
@@ -690,7 +690,7 @@ index 000000000..9ed1719ce
 +*.test
 +*.tests
 diff --git a/java/Android.bp b/java/Android.bp
-index cf1be3a89..9a275d6a9 100644
+index 70d4eb2..7472bf7 100644
 --- a/java/Android.bp
 +++ b/java/Android.bp
 @@ -59,6 +59,7 @@ bootstrap_go_package {
@@ -703,7 +703,7 @@ index cf1be3a89..9a275d6a9 100644
          "hiddenapi_monolithic.go",
 diff --git a/java/halium_noop.go b/java/halium_noop.go
 new file mode 100644
-index 000000000..15d962428
+index 0000000..15d9624
 --- /dev/null
 +++ b/java/halium_noop.go
 @@ -0,0 +1,144 @@
@@ -852,10 +852,10 @@ index 000000000..15d962428
 +	ctx.Module().Disable()
 +}
 diff --git a/java/lint.go b/java/lint.go
-index e06ad0fe3..6e0141608 100644
+index 71f4eae..52c5561 100644
 --- a/java/lint.go
 +++ b/java/lint.go
-@@ -623,6 +623,11 @@ func findModuleOrErr(ctx android.SingletonContext, moduleName string) *android.M
+@@ -624,6 +624,11 @@ func findModuleOrErr(ctx android.SingletonContext, moduleName string) *android.M
  	var res *android.ModuleProxy
  	ctx.VisitAllModuleProxies(func(m android.ModuleProxy) {
  		if ctx.ModuleName(m) == moduleName {
@@ -868,10 +868,10 @@ index e06ad0fe3..6e0141608 100644
  				res = &m
  			} else {
 diff --git a/test_suites/test_suites.go b/test_suites/test_suites.go
-index 9b7961ee0..5dc8a6b10 100644
+index 66c7e8c..3076105 100644
 --- a/test_suites/test_suites.go
 +++ b/test_suites/test_suites.go
-@@ -1175,6 +1175,10 @@ func (m *compatibilityTestSuitePackage) GenerateAndroidBuildActions(ctx android.
+@@ -1190,6 +1190,10 @@ func (m *compatibilityTestSuitePackage) GenerateAndroidBuildActions(ctx android.
  
  	tradefedName := proptools.String(m.properties.Tradefed)
  	tradefed := ctx.GetDirectDepProxyWithTag(tradefedName, ctspTradefedDeptag)
@@ -880,10 +880,10 @@ index 9b7961ee0..5dc8a6b10 100644
 +		return
 +	}
  
- 	tradefedFiles := android.OtherModuleProviderOrDefault(ctx, tradefed, android.InstallFilesProvider).InstallFiles
+ 	tradefedFiles := android.GetInstallFiles(ctx, tradefed).InstallFiles
  
 diff --git a/tradefed_modules/test_module_config.go b/tradefed_modules/test_module_config.go
-index c9ef551d6..875e6367a 100644
+index 1bfff1e..8ad6e86 100644
 --- a/tradefed_modules/test_module_config.go
 +++ b/tradefed_modules/test_module_config.go
 @@ -253,6 +253,11 @@ func (m *testModuleConfigModule) javaExtraEntries(entries *android.AndroidMkEntr
@@ -916,7 +916,7 @@ index c9ef551d6..875e6367a 100644
  	}
  	// 1) A manifest file listing the base, write text to a tiny file.
 diff --git a/ui/build/androidmk_denylist.go b/ui/build/androidmk_denylist.go
-index ea4c65c9d..eb6478809 100644
+index ea4c65c..eb64788 100644
 --- a/ui/build/androidmk_denylist.go
 +++ b/ui/build/androidmk_denylist.go
 @@ -61,6 +61,7 @@ var androidmk_denylist []string = []string{

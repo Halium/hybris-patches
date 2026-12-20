@@ -20,10 +20,10 @@ Signed-off-by: Eugenio Paolantonio (g7) <me@medesimo.eu>
  7 files changed, 78 insertions(+), 34 deletions(-)
 
 diff --git a/init/Android.bp b/init/Android.bp
-index 3e2fb076b0..6332b6c759 100644
+index 703542f..a6b7e91 100644
 --- a/init/Android.bp
 +++ b/init/Android.bp
-@@ -435,6 +435,7 @@ init_first_stage_cc_defaults {
+@@ -481,6 +481,7 @@ init_first_stage_cc_defaults {
          "-Wall",
          "-Wextra",
          "-Wno-unused-parameter",
@@ -31,7 +31,7 @@ index 3e2fb076b0..6332b6c759 100644
          "-Wexit-time-destructors",
          "-Werror",
          "-DALLOW_FIRST_STAGE_CONSOLE=0",
-@@ -596,6 +597,7 @@ cc_library_static {
+@@ -664,6 +665,7 @@ cc_library_static {
          "-Wall",
          "-Wextra",
          "-Wno-unused-parameter",
@@ -40,10 +40,10 @@ index 3e2fb076b0..6332b6c759 100644
      ],
      srcs: init_common_sources + [
 diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
-index 3070fae193..e3ff6bc65e 100644
+index 8b94699..4074d8a 100644
 --- a/init/first_stage_init.cpp
 +++ b/init/first_stage_init.cpp
-@@ -348,14 +348,22 @@ int FirstStageMain(int argc, char** argv) {
+@@ -349,14 +349,22 @@ int FirstStageMain(int argc, char** argv) {
      CHECKCALL(setenv("PATH", _PATH_DEFPATH, 1));
      // Get the basic filesystem setup we need put together in the initramdisk
      // on / and then we'll let the rc file figure out the rest.
@@ -72,7 +72,7 @@ index 3070fae193..e3ff6bc65e 100644
      std::string cmdline;
      android::base::ReadFileToString("/proc/cmdline", &cmdline);
      // Don't expose the raw bootconfig to unprivileged processes.
-@@ -364,8 +372,11 @@ int FirstStageMain(int argc, char** argv) {
+@@ -365,8 +373,11 @@ int FirstStageMain(int argc, char** argv) {
      android::base::ReadFileToString("/proc/bootconfig", &bootconfig);
      gid_t groups[] = {AID_READPROC};
      CHECKCALL(setgroups(arraysize(groups), groups));
@@ -86,7 +86,7 @@ index 3070fae193..e3ff6bc65e 100644
  
      CHECKCALL(mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11)));
  
-@@ -377,8 +388,14 @@ int FirstStageMain(int argc, char** argv) {
+@@ -378,8 +389,14 @@ int FirstStageMain(int argc, char** argv) {
      CHECKCALL(mknod("/dev/urandom", S_IFCHR | 0666, makedev(1, 9)));
  
      // This is needed for log wrapper, which gets called before ueventd runs.
@@ -103,7 +103,7 @@ index 3070fae193..e3ff6bc65e 100644
  
      // These below mounts are done in first stage init so that first stage mount can mount
      // subdirectories of /mnt/{vendor,product}/.  Other mounts, not required by first stage mount,
-@@ -418,7 +435,8 @@ int FirstStageMain(int argc, char** argv) {
+@@ -419,7 +436,8 @@ int FirstStageMain(int argc, char** argv) {
          for (const auto& [error_string, error_errno] : errors) {
              LOG(ERROR) << error_string << " " << strerror(error_errno);
          }
@@ -113,7 +113,7 @@ index 3070fae193..e3ff6bc65e 100644
      }
  
      LOG(INFO) << "init first stage started!";
-@@ -555,7 +573,9 @@ int FirstStageMain(int argc, char** argv) {
+@@ -569,7 +587,9 @@ int FirstStageMain(int argc, char** argv) {
             1);
  
      const char* path = "/system/bin/init";
@@ -125,10 +125,10 @@ index 3070fae193..e3ff6bc65e 100644
      dup2(fd, STDOUT_FILENO);
      dup2(fd, STDERR_FILENO);
 diff --git a/init/init.cpp b/init/init.cpp
-index 7de53f9994..1771bbff9a 100644
+index aec2688..bdb4203 100644
 --- a/init/init.cpp
 +++ b/init/init.cpp
-@@ -1219,7 +1219,9 @@ int SecondStageMain(int argc, char** argv) {
+@@ -1245,7 +1245,9 @@ int SecondStageMain(int argc, char** argv) {
          am.QueueBuiltinAction(CheckTradeInModeStatus, "CheckTradeInModeStatus");
      }
      // ... so that we can start queuing up actions that require stuff from /dev.
@@ -139,7 +139,7 @@ index 7de53f9994..1771bbff9a 100644
      Keychords keychords;
      am.QueueBuiltinAction(
              [&epoll, &keychords](const BuiltinArguments& args) -> Result<void> {
-@@ -1234,6 +1236,9 @@ int SecondStageMain(int argc, char** argv) {
+@@ -1260,6 +1262,9 @@ int SecondStageMain(int argc, char** argv) {
      // Trigger all the boot actions to get us started.
      am.QueueEventTrigger("init");
  
@@ -148,9 +148,9 @@ index 7de53f9994..1771bbff9a 100644
 +
      // Copy logs captures from pstore. Flush the logs when boot completes
      am.QueueBuiltinAction(SetCopyRollbackLogsAction, "CopyRollbackLogs");
-     // Don't mount filesystems or start core system services in charger mode.
+ 
 diff --git a/init/property_service.cpp b/init/property_service.cpp
-index 3c78e761ad..fe1145e1f0 100644
+index 89adf33..f602678 100644
 --- a/init/property_service.cpp
 +++ b/init/property_service.cpp
 @@ -145,7 +145,8 @@ void StopSendingMessages() {
@@ -190,7 +190,7 @@ index 3c78e761ad..fe1145e1f0 100644
  }
  
  void NotifyPropertyChange(const std::string& name, const std::string& value) {
-@@ -626,11 +632,13 @@ static void handle_property_set_fd(int fd) {
+@@ -632,11 +638,13 @@ static void handle_property_set_fd(int fd) {
          prop_name[PROP_NAME_MAX-1] = 0;
          prop_value[PROP_VALUE_MAX-1] = 0;
  
@@ -206,7 +206,7 @@ index 3c78e761ad..fe1145e1f0 100644
  
          const auto& cr = socket.cred();
          std::string error;
-@@ -654,11 +662,12 @@ static void handle_property_set_fd(int fd) {
+@@ -660,11 +668,12 @@ static void handle_property_set_fd(int fd) {
          }
  
          std::string source_context;
@@ -222,10 +222,10 @@ index 3c78e761ad..fe1145e1f0 100644
          // HandlePropertySet takes ownership of the socket if the set is handled asynchronously.
          const auto& cr = socket.cred();
 diff --git a/init/service.cpp b/init/service.cpp
-index dbae8a7714..74bd76d603 100644
+index e761285..9deb967 100644
 --- a/init/service.cpp
 +++ b/init/service.cpp
-@@ -76,7 +76,8 @@ using android::base::WriteStringToFile;
+@@ -79,7 +79,8 @@ using android::base::WriteStringToFile;
  namespace android {
  namespace init {
  
@@ -235,7 +235,7 @@ index dbae8a7714..74bd76d603 100644
      std::string computed_context;
  
      char* raw_con = nullptr;
-@@ -115,7 +116,7 @@ static Result<std::string> ComputeContextFromExecutable(const std::string& servi
+@@ -118,7 +119,7 @@ static Result<std::string> ComputeContextFromExecutable(const std::string& servi
          return Error() << "Could not get process context";
      }
      return computed_context;
@@ -244,7 +244,7 @@ index dbae8a7714..74bd76d603 100644
  
  static bool ExpandArgsAndExecv(const std::vector<std::string>& args, bool sigstop) {
      std::vector<std::string> expanded_args;
-@@ -244,9 +245,10 @@ void Service::SetProcessAttributesAndCaps(InterprocessFifo setsid_finished) {
+@@ -263,9 +264,10 @@ void Service::SetProcessAttributesAndCaps(InterprocessFifo setsid_finished) {
      }
  
      if (!seclabel_.empty()) {
@@ -257,7 +257,7 @@ index dbae8a7714..74bd76d603 100644
      }
  
      if (capabilities_) {
-@@ -653,7 +655,8 @@ Result<void> Service::Start() {
+@@ -672,7 +674,8 @@ Result<void> Service::Start() {
      }
  
      std::string scon;
@@ -267,7 +267,7 @@ index dbae8a7714..74bd76d603 100644
          scon = seclabel_;
      } else {
          auto result = ComputeContextFromExecutable(args_[0]);
-@@ -661,7 +664,7 @@ Result<void> Service::Start() {
+@@ -680,7 +683,7 @@ Result<void> Service::Start() {
              return result.error();
          }
          scon = *result;
@@ -277,10 +277,10 @@ index dbae8a7714..74bd76d603 100644
      if (!mount_namespace_.has_value()) {
          // remember from which mount namespace the service should start
 diff --git a/init/subcontext.cpp b/init/subcontext.cpp
-index e2ec35b53c..17ba5a7802 100644
+index 37f9fad..970dacf 100644
 --- a/init/subcontext.cpp
 +++ b/init/subcontext.cpp
-@@ -214,7 +214,8 @@ void Subcontext::Fork() {
+@@ -215,7 +215,8 @@ void Subcontext::Fork() {
  
          // We don't switch contexts if we're running the unit tests.  We don't use std::optional,
          // since we still need a real context string to pass to the builtin functions.
@@ -291,10 +291,10 @@ index e2ec35b53c..17ba5a7802 100644
                  PLOG(FATAL) << "Could not set execcon for '" << context_ << "'";
              }
 diff --git a/init/util.cpp b/init/util.cpp
-index c9d20dbc37..477f467da1 100644
+index 6241b66..d0bbae2 100644
 --- a/init/util.cpp
 +++ b/init/util.cpp
-@@ -95,18 +95,20 @@ Result<uid_t> DecodeUid(const std::string& name) {
+@@ -96,18 +96,20 @@ Result<uid_t> DecodeUid(const std::string& name) {
   */
  Result<int> CreateSocket(const std::string& name, int type, bool passcred, bool should_listen,
                           mode_t perm, uid_t uid, gid_t gid, const std::string& socketcon) {
@@ -318,7 +318,7 @@ index c9d20dbc37..477f467da1 100644
  
      struct sockaddr_un addr;
      memset(&addr, 0 , sizeof(addr));
-@@ -117,10 +119,11 @@ Result<int> CreateSocket(const std::string& name, int type, bool passcred, bool
+@@ -118,10 +120,11 @@ Result<int> CreateSocket(const std::string& name, int type, bool passcred, bool
          return ErrnoError() << "Failed to unlink old socket '" << name << "'";
      }
  
@@ -332,7 +332,7 @@ index c9d20dbc37..477f467da1 100644
  
      if (passcred) {
          int on = 1;
-@@ -132,9 +135,10 @@ Result<int> CreateSocket(const std::string& name, int type, bool passcred, bool
+@@ -133,9 +136,10 @@ Result<int> CreateSocket(const std::string& name, int type, bool passcred, bool
      int ret = bind(fd.get(), (struct sockaddr*)&addr, sizeof(addr));
      int savederrno = errno;
  

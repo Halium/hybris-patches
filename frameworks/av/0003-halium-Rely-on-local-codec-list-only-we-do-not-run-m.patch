@@ -11,10 +11,10 @@ Signed-off-by: Ondrej Kubik <ondrej.kubik@canonical.com>
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/media/libstagefright/MediaCodecList.cpp b/media/libstagefright/MediaCodecList.cpp
-index daad2c648c..f2a6d42afe 100644
+index 9bdfdf1..2db7807 100644
 --- a/media/libstagefright/MediaCodecList.cpp
 +++ b/media/libstagefright/MediaCodecList.cpp
-@@ -242,7 +242,8 @@ void MediaCodecList::BinderDeathObserver::binderDied(const wp<IBinder> &who __un
+@@ -262,7 +262,8 @@ void MediaCodecList::BinderDeathObserver::binderDied(const wp<IBinder> &who __un
  
  // static
  sp<IMediaCodecList> MediaCodecList::getInstance() {
@@ -23,4 +23,4 @@ index daad2c648c..f2a6d42afe 100644
 +    return getLocalInstance();
  }
  
- MediaCodecList::MediaCodecList(std::vector<MediaCodecListBuilderBase*> builders) {
+ // static

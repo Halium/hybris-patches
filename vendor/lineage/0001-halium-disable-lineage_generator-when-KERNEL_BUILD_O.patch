@@ -16,7 +16,7 @@ Change-Id: I7e51100c9a0452b686c81f1fa3d6a73a0155ed20
  create mode 100644 build/soong/generator/halium_noop.go
 
 diff --git a/build/soong/Android.bp b/build/soong/Android.bp
-index 295a6af8..08e9fe46 100644
+index 237f7aa..ed4207f 100644
 --- a/build/soong/Android.bp
 +++ b/build/soong/Android.bp
 @@ -13,6 +13,7 @@ bootstrap_go_package {
@@ -29,7 +29,7 @@ index 295a6af8..08e9fe46 100644
      pluginFor: ["soong_build"],
 diff --git a/build/soong/generator/halium_noop.go b/build/soong/generator/halium_noop.go
 new file mode 100644
-index 00000000..40784864
+index 0000000..4078486
 --- /dev/null
 +++ b/build/soong/generator/halium_noop.go
 @@ -0,0 +1,26 @@

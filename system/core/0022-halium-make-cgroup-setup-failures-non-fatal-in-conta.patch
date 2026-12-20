@@ -10,14 +10,14 @@ a per-process cgroup.
 Change-Id: I77b3ffaeb0325a5013d9f5b94c656bd880c1c1b3
 ---
  init/service.cpp                           | 30 ++++++++++++----------
- libprocessgroup/setup/cgroup_map_write.cpp | 17 ++++++++----
- 2 files changed, 28 insertions(+), 19 deletions(-)
+ libprocessgroup/setup/cgroup_map_write.cpp | 19 +++++++++-----
+ 2 files changed, 29 insertions(+), 20 deletions(-)
 
 diff --git a/init/service.cpp b/init/service.cpp
-index 74bd76d603..29186e8c49 100644
+index 9deb967..3969d75 100644
 --- a/init/service.cpp
 +++ b/init/service.cpp
-@@ -742,21 +742,23 @@ Result<void> Service::Start() {
+@@ -761,21 +761,23 @@ Result<void> Service::Start() {
                           limit_percent_ != -1 || !limit_property_.empty();
          errno = -createProcessGroup(uid(), pid_, use_memcg);
          if (errno != 0) {
@@ -56,10 +56,10 @@ index 74bd76d603..29186e8c49 100644
      }
  
 diff --git a/libprocessgroup/setup/cgroup_map_write.cpp b/libprocessgroup/setup/cgroup_map_write.cpp
-index a6f43f9a1b..b6a0a133c5 100644
+index e76972c..2c1c9b5 100644
 --- a/libprocessgroup/setup/cgroup_map_write.cpp
 +++ b/libprocessgroup/setup/cgroup_map_write.cpp
-@@ -302,8 +302,11 @@ bool CgroupSetup() {
+@@ -301,8 +301,11 @@ bool CgroupSetup() {
          }
  
          if (!SetupCgroup(descriptor)) {
@@ -73,20 +73,23 @@ index a6f43f9a1b..b6a0a133c5 100644
          }
      }
  
-@@ -316,9 +319,13 @@ bool CgroupSetup() {
-                                                    : it->second.controller()->path();
+@@ -312,10 +315,14 @@ bool CgroupSetup() {
+                                                : it->second.controller()->path();
  
-         LOG(INFO) << "Using system/app isolation under: " << cgroup_v2_root;
--        if (!CreateV2SubHierarchy(cgroup_v2_root + "/apps", descriptors) ||
--            !CreateV2SubHierarchy(cgroup_v2_root + "/system", descriptors)) {
--            return false;
-+        // Halium: keep these non-fatal too — a missing sub-hierarchy degrades cgroup
-+        // accounting but should not abort boot.
-+        if (!CreateV2SubHierarchy(cgroup_v2_root + "/apps", descriptors)) {
-+            LOG(ERROR) << "Failed to create v2 'apps' sub-hierarchy; continuing";
-+        }
-+        if (!CreateV2SubHierarchy(cgroup_v2_root + "/system", descriptors)) {
-+            LOG(ERROR) << "Failed to create v2 'system' sub-hierarchy; continuing";
-         }
+     LOG(INFO) << "Using system/app isolation under: " << cgroup_v2_root;
+-    if (!CreateV2SubHierarchy(cgroup_v2_root + "/apps", descriptors) ||
+-        !CreateV2SubHierarchy(cgroup_v2_root + "/system", descriptors)) {
+-        return false;
++    // Halium: keep these non-fatal too — a missing sub-hierarchy degrades cgroup
++    // accounting but should not abort boot.
++    if (!CreateV2SubHierarchy(cgroup_v2_root + "/apps", descriptors)) {
++        LOG(ERROR) << "Failed to create v2 'apps' sub-hierarchy; continuing";
++    }
++    if (!CreateV2SubHierarchy(cgroup_v2_root + "/system", descriptors)) {
++        LOG(ERROR) << "Failed to create v2 'system' sub-hierarchy; continuing";
      }
  
+     return true;
+-}
++}
+\ No newline at end of file

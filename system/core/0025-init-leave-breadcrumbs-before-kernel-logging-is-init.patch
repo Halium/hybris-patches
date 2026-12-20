@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <Github.com@herrie.org>
+Date: Sun, 30 Aug 2026 07:28:17 +0200
+Subject: [PATCH] init: leave breadcrumbs before kernel logging is initialised
+
+FirstStageMain does its mounts and device-node setup before InitKernelLogging
+runs, so a failure in that window still produces nothing even with the log tee
+in place, and cannot be told apart from init never having been exec'd at all.
+
+Write two short markers directly to /dev/socket/init.log - one on entry to
+FirstStageMain, one once the /dev setup block is done - so that window stops
+being blind. Both are plain write() calls with no dependency on the logging
+machinery, and they are silent no-ops on a device where /dev/socket does not
+exist, i.e. anywhere outside a Halium container.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pq4sDfAxpaJ6MA9RkQHeFR
+Change-Id: Ieaf945e4c030a9da14b15c077b9df960ec4e80a6
+---
+ init/first_stage_init.cpp | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+index be4b2ba..7d794fe 100644
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -337,7 +337,20 @@ static std::unique_ptr<FirstStageMount> CreateFirstStageMount(const std::string&
+     }
+ }
+ 
++// Halium: breadcrumb written before any logger exists, so a death earlier than
++// InitKernelLogging can still be distinguished from init never running at all.
++// /dev/socket is bind-mounted from the host, so this survives the container.
++static void HaliumBreadcrumb(const char* what) {
++    int fd = open("/dev/socket/init.log", O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
++    if (fd < 0) return;
++    ssize_t unused = write(fd, what, __builtin_strlen(what));
++    (void)unused;
++    close(fd);
++}
++
+ int FirstStageMain(int argc, char** argv) {
++    HaliumBreadcrumb("[bc] FirstStageMain entered\n");
++
+     boot_clock::time_point start_time = boot_clock::now();
+ 
+     std::vector<std::pair<std::string, int>> errors;
+@@ -443,10 +456,12 @@ int FirstStageMain(int argc, char** argv) {
+     }
+ #undef CHECKCALL
+ 
++    HaliumBreadcrumb("[bc] first stage dev setup done\n");
+     SetStdioToDevNull(argv);
+     // Now that tmpfs is mounted on /dev and we have /dev/kmsg, we can actually
+     // talk to the outside world...
+     InitKernelLogging(argv);
++    HaliumBreadcrumb("[bc] kernel logging initialised\n");
+ 
+     if (!errors.empty()) {
+         for (const auto& [error_string, error_errno] : errors) {

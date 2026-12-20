@@ -20,22 +20,22 @@ Change-Id: I8cb8e600d02e8f260e54a8f588d1b126eb1cb564
  create mode 100644 halium_ignored.go
 
 diff --git a/Android.bp b/Android.bp
-index 74308e0..00d8cb6 100644
+index b65d1bc..ec87ab5 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -51,6 +51,7 @@ bootstrap_go_package {
+@@ -52,6 +52,7 @@ bootstrap_go_package {
      srcs: [
+         "blueprint_enc.go",
          "context.go",
-         "context_gob_enc.go",
 +        "halium_ignored.go",
          "incremental.go",
-         "incremental_gob_enc.go",
+         "incremental_module.go",
          "levenshtein.go",
 diff --git a/context.go b/context.go
-index 199171c..37e949b 100644
+index 790c2d2..2df45d4 100644
 --- a/context.go
 +++ b/context.go
-@@ -2207,7 +2207,30 @@ func (c *Context) addVariationDependency(module *moduleInfo, mutator *mutatorInf
+@@ -2601,7 +2601,30 @@ func (c *Context) addVariationDependency(module *moduleInfo, mutator *mutatorInf
  	}
  
  	if foundDep == nil {
@@ -67,7 +67,7 @@ index 199171c..37e949b 100644
  			// Allow missing variants.
  			return nil, c.discoveredMissingDependencies(module, depName, newVariant)
  		}
-@@ -3887,6 +3910,12 @@ func (c *Context) handleReplacements(replacements []replace) []error {
+@@ -4576,6 +4599,12 @@ func (c *Context) handleReplacements(replacements []replace) []error {
  }
  
  func (c *Context) discoveredMissingDependencies(module *moduleInfo, depName string, depVariations variationMap) (errs []error) {
@@ -218,10 +218,10 @@ index 0000000..330f0de
 +	return false
 +}
 diff --git a/module_ctx.go b/module_ctx.go
-index 75a6f84..ff55fa2 100644
+index 1b9eb50..4e91e13 100644
 --- a/module_ctx.go
 +++ b/module_ctx.go
-@@ -1262,6 +1262,10 @@ func (mctx *mutatorContext) AddReverseVariationDependency(variations []Variation
+@@ -1160,6 +1160,10 @@ func (mctx *mutatorContext) AddReverseVariationDependency(variations []Variation
  
  	possibleDeps := mctx.context.moduleGroupFromName(name, mctx.module.namespace())
  	if possibleDeps == nil {
@@ -232,7 +232,7 @@ index 75a6f84..ff55fa2 100644
  		mctx.errs = append(mctx.errs, &BlueprintError{
  			Err: fmt.Errorf("%q has a reverse dependency on undefined module %q",
  				mctx.module.Name(), name),
-@@ -1277,7 +1281,9 @@ func (mctx *mutatorContext) AddReverseVariationDependency(variations []Variation
+@@ -1175,7 +1179,9 @@ func (mctx *mutatorContext) AddReverseVariationDependency(variations []Variation
  	}
  
  	if found == nil {

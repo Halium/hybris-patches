@@ -1,0 +1,124 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 19:57:16 +0100
+Subject: [PATCH] (halium) libc: keep __set_errno_internal out of line of
+ __errno
+
+Android 17 moved __set_errno_internal() next to __errno() and flattened it, so
+the store goes straight through __get_thread()->errno_value. On a thread that
+glibc created, which is every thread of a libhybris host process, that thread
+pointer is null: the first failing syscall made from an Android library
+crashed the process. On a MediaTek device the Mali driver does that while the
+compositor starts, so there was no UI at all.
+
+Put the function back in a file of its own, as it was up to Android 16. It
+then calls __errno() through the PLT, where libhybris substitutes glibc's.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I5c42a333713f37701ae38682d257d90e810127cb
+---
+ libc/Android.bp             |  1 +
+ libc/bionic/__errno.cpp     | 20 --------------
+ libc/bionic/__set_errno.cpp | 53 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 54 insertions(+), 20 deletions(-)
+ create mode 100644 libc/bionic/__set_errno.cpp
+
+diff --git a/libc/Android.bp b/libc/Android.bp
+index 3863cfe..252d6ac 100644
+--- a/libc/Android.bp
++++ b/libc/Android.bp
+@@ -897,6 +897,7 @@ cc_library_static {
+         "bionic/__cmsg_nxthdr.cpp",
+         "bionic/__cxa_thread_atexit_impl.cpp",
+         "bionic/__errno.cpp",
++        "bionic/__set_errno.cpp",
+         "bionic/__gnu_basename.cpp",
+         "bionic/__libc_current_sigrtmax.cpp",
+         "bionic/__libc_current_sigrtmin.cpp",
+diff --git a/libc/bionic/__errno.cpp b/libc/bionic/__errno.cpp
+index dae1478..15089a4 100644
+--- a/libc/bionic/__errno.cpp
++++ b/libc/bionic/__errno.cpp
+@@ -34,23 +34,3 @@
+ int*  __errno() {
+   return &__get_thread()->errno_value;
+ }
+-
+-// This function is called from our assembler syscall stubs.
+-// C/C++ code should just assign 'errno' instead.
+-
+-// The return type is 'long' because we use the same routine in calls
+-// that return an int as in ones that return a ssize_t. On a 32-bit
+-// system these are the same size, but on a 64-bit system they're not.
+-// 'long' gives us 32-bit on 32-bit systems, 64-bit on 64-bit systems.
+-
+-// Since __set_errno was mistakenly exposed in <errno.h> in the 32-bit
+-// NDK, use a differently named internal function for the system call
+-// stubs. This avoids having the stubs .hidden directives accidentally
+-// hide __set_errno for old NDK apps.
+-
+-// This one is for internal use only and used by both LP32 and LP64 assembler.
+-__attribute__((__flatten__))
+-extern "C" __LIBC_HIDDEN__ long __set_errno_internal(int syscall_result) {
+-  errno = -syscall_result;
+-  return -1;
+-}
+diff --git a/libc/bionic/__set_errno.cpp b/libc/bionic/__set_errno.cpp
+new file mode 100644
+index 0000000..ef5c967
+--- /dev/null
++++ b/libc/bionic/__set_errno.cpp
+@@ -0,0 +1,53 @@
++/*
++ * Copyright (C) 2008 The Android Open Source Project
++ * All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ *  * Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ *  * Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in
++ *    the documentation and/or other materials provided with the
++ *    distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
++ * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
++ * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
++ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
++ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
++ * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
++ * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
++ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
++ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
++ * SUCH DAMAGE.
++ */
++
++#include <errno.h>
++
++// Halium: this lives in its own file again, as it did up to Android 16, and is
++// not flattened. Next to __errno() the compiler inlines it, and the store then
++// goes straight through __get_thread(). On a libhybris host thread that is
++// null; the call has to go through the PLT so libhybris can hook __errno().
++
++// This function is called from our assembler syscall stubs.
++// C/C++ code should just assign 'errno' instead.
++
++// The return type is 'long' because we use the same routine in calls
++// that return an int as in ones that return a ssize_t. On a 32-bit
++// system these are the same size, but on a 64-bit system they're not.
++// 'long' gives us 32-bit on 32-bit systems, 64-bit on 64-bit systems.
++
++// Since __set_errno was mistakenly exposed in <errno.h> in the 32-bit
++// NDK, use a differently named internal function for the system call
++// stubs. This avoids having the stubs .hidden directives accidentally
++// hide __set_errno for old NDK apps.
++
++// This one is for internal use only and used by both LP32 and LP64 assembler.
++extern "C" __LIBC_HIDDEN__ long __set_errno_internal(int syscall_result) {
++  errno = -syscall_result;
++  return -1;
++}

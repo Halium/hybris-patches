@@ -12,10 +12,10 @@ Change-Id: I9621e97bf209dd15d11d046553c1ab0bd6d16480
  1 file changed, 1 insertion(+)
 
 diff --git a/libs/binder/include/binder/IInterface.h b/libs/binder/include/binder/IInterface.h
-index f7c6ce6b8d..153f7dc59e 100644
+index 1f032fe..5323c5a 100644
 --- a/libs/binder/include/binder/IInterface.h
 +++ b/libs/binder/include/binder/IInterface.h
-@@ -237,6 +237,7 @@ constexpr const char* const kManualInterfaces[] = {
+@@ -219,6 +219,7 @@ constexpr const char* const kManualInterfaces[] = {
          "android.hardware.IStreamListener",
          "android.hardware.IStreamSource",
          "android.media.IAudioService",

@@ -17,7 +17,7 @@ Change-Id: I8cee5f51514f33149fb519510940145461a98a02
  2 files changed, 13 insertions(+), 1 deletion(-)
 
 diff --git a/android/all_teams.go b/android/all_teams.go
-index 18a050f5d..144a05481 100644
+index 5627b85..88cbc9e 100644
 --- a/android/all_teams.go
 +++ b/android/all_teams.go
 @@ -57,7 +57,11 @@ func (t *allTeamsSingleton) lookupDefaultTeam(bpFilePath string) (teamProperties
@@ -34,7 +34,7 @@ index 18a050f5d..144a05481 100644
  	}
  	// Strip a directory and go up.
 diff --git a/halium_ignored_modules.list b/halium_ignored_modules.list
-index 9ed1719ce..a52f98279 100644
+index 9ed1719..a52f982 100644
 --- a/halium_ignored_modules.list
 +++ b/halium_ignored_modules.list
 @@ -123,3 +123,11 @@ truth*

@@ -15,7 +15,7 @@ Change-Id: Ib7e4521899035e2dc67efaf27fc1bea13659efb4
  1 file changed, 13 insertions(+), 1 deletion(-)
 
 diff --git a/init/uevent_listener.cpp b/init/uevent_listener.cpp
-index a7ecd43377..85dcbf422e 100644
+index 350268f..8c902f6 100644
 --- a/init/uevent_listener.cpp
 +++ b/init/uevent_listener.cpp
 @@ -109,7 +109,19 @@ ReadUeventResult UeventListener::ReadUevent(Uevent* uevent) const {

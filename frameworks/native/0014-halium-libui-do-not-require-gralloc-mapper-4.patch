@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 20 Dec 2026 10:17:51 +0100
+Subject: [PATCH] (halium) libui: do not require gralloc mapper 4
+
+Android 17 refuses the HIDL mapper 2.x and 3.0 when the device API level
+is 36 or newer. In the container that level is the system image's own,
+while the vendor can be as old as Android 9 and have no other mapper:
+GraphicBufferMapper then stops with "gralloc-mapper is missing" and
+nothing can allocate a buffer. Seen on a Nexus 5 (hammerhead), which
+did not get past its boot logo.
+
+Change-Id: If49a0eb290ab026b65391e48b0c181289a61f7d3
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ libs/ui/GraphicBufferMapper.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/libs/ui/GraphicBufferMapper.cpp b/libs/ui/GraphicBufferMapper.cpp
+index 37a94bb..37c870f 100644
+--- a/libs/ui/GraphicBufferMapper.cpp
++++ b/libs/ui/GraphicBufferMapper.cpp
+@@ -57,7 +57,11 @@ static bool requireMapper4() {
+ #ifdef LEGACY_GRALLOC
+     return false;
+ #else
+-    return android_get_device_api_level() >= 36 && flags::require_gralloc4_or_newer();
++    // Halium: the GSI runs on vendors back to Android 9, whose only mapper is
++    // the HIDL 2.x or 3.0 one, and the device API level read here is the
++    // GSI's own. Requiring mapper 4 leaves those with "gralloc-mapper is
++    // missing" and no compositor (the Nexus 5).
++    return false;
+ #endif
+ }
+ 

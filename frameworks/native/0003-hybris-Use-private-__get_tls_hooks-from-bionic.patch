@@ -11,7 +11,7 @@ Signed-off-by: David Greaves <david.greaves@jollamobile.com>
  2 files changed, 3 insertions(+), 11 deletions(-)
 
 diff --git a/opengl/libs/EGL/egl.cpp b/opengl/libs/EGL/egl.cpp
-index e5b9e14bd5..4617c5fa36 100644
+index e5b9e14..4617c5f 100644
 --- a/opengl/libs/EGL/egl.cpp
 +++ b/opengl/libs/EGL/egl.cpp
 @@ -184,7 +184,7 @@ void gl_unimplemented() {
@@ -24,7 +24,7 @@ index e5b9e14bd5..4617c5fa36 100644
  }
  
 diff --git a/opengl/libs/hooks.h b/opengl/libs/hooks.h
-index 86fec21bae..377e51eb38 100644
+index 86fec21..377e51e 100644
 --- a/opengl/libs/hooks.h
 +++ b/opengl/libs/hooks.h
 @@ -34,7 +34,7 @@

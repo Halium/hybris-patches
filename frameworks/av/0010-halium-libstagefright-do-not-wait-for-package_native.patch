@@ -14,10 +14,10 @@ Change-Id: I08e483f56f3707f2d925d9a11a081a5b5b6db91b
  1 file changed, 3 insertions(+)
 
 diff --git a/media/libstagefright/MediaCodec.cpp b/media/libstagefright/MediaCodec.cpp
-index 87c2cfff40..27b02d76ad 100644
+index ccd7790..3fd6811 100644
 --- a/media/libstagefright/MediaCodec.cpp
 +++ b/media/libstagefright/MediaCodec.cpp
-@@ -3066,10 +3066,13 @@ static bool connectFormatShaper() {
+@@ -3197,10 +3197,13 @@ static bool connectFormatShaper() {
          sIsHandheld = true;
          sp<IServiceManager> serviceMgr = defaultServiceManager();
          sp<content::pm::IPackageManagerNative> packageMgr;

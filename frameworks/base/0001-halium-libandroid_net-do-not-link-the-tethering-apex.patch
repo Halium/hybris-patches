@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 19:57:17 +0100
+Subject: [PATCH] (halium) libandroid_net: do not link the tethering apex
+ library
+
+Since Android 17 libandroid and libandroid_net link
+libcom.android.tethering.connectivity_native for
+android_getnetworkblockedreason(). That library only exists in the tethering
+apex, which a Halium image does not have, so nothing that loads libandroid_net
+could start: mediaserver, camera_service and vendor daemons such as
+MediaTek's mtk_agpsd all failed with CANNOT LINK EXECUTABLE.
+
+Drop the dependency and let the one new call report ENOTSUP; there is no
+ConnectivityService behind a Halium image to answer it anyway.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I3efc782f3f0a30a5628f51e3e3c82d3484ad9b3d
+---
+ native/android/Android.bp | 10 ++++++++--
+ native/android/net.c      |  8 ++++++++
+ 2 files changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/native/android/Android.bp b/native/android/Android.bp
+index 6c172b98e..06c68c51d 100644
+--- a/native/android/Android.bp
++++ b/native/android/Android.bp
+@@ -140,10 +140,13 @@ cc_library_shared {
+ 
+     srcs: ["net.c"],
+ 
++    // Halium: libcom.android.tethering.connectivity_native lives in the
++    // tethering apex, which a Halium image does not have. Linking it here
++    // keeps everything that loads this library from starting.
+     shared_libs: [
+         "libnetd_client",
+-        "libcom.android.tethering.connectivity_native",
+     ],
++    cflags: ["-DHALIUM_NO_CONNECTIVITY_NATIVE"],
+ 
+     include_dirs: ["bionic/libc/dns/include"],
+ 
+@@ -168,10 +171,13 @@ cc_library_shared {
+     },
+     srcs: ["net.c"],
+ 
++    // Halium: libcom.android.tethering.connectivity_native lives in the
++    // tethering apex, which a Halium image does not have. Linking it here
++    // keeps everything that loads this library from starting.
+     shared_libs: [
+         "libnetd_client",
+-        "libcom.android.tethering.connectivity_native",
+     ],
++    cflags: ["-DHALIUM_NO_CONNECTIVITY_NATIVE"],
+ 
+     include_dirs: ["bionic/libc/dns/include"],
+ }
+diff --git a/native/android/net.c b/native/android/net.c
+index 5672e319a..8de63c95a 100644
+--- a/native/android/net.c
++++ b/native/android/net.c
+@@ -16,7 +16,9 @@
+ 
+ 
+ #include <android/multinetwork.h>
++#ifndef HALIUM_NO_CONNECTIVITY_NATIVE
+ #include <connectivity_native.h>
++#endif
+ #include <errno.h>
+ #include <NetdClient.h>    // the functions that communicate with netd
+ #include <resolv_netid.h>  // android_getaddrinfofornet()
+@@ -176,5 +178,11 @@ int android_untag_socket(int sockfd) {
+ }
+ 
+ int32_t android_getnetworkblockedreason(int sockfd) {
++#ifdef HALIUM_NO_CONNECTIVITY_NATIVE
++    // Halium: there is no ConnectivityService to ask.
++    (void)sockfd;
++    return -ENOTSUP;
++#else
+     return AConnectivityNative_getNetworkBlockedReason(sockfd);
++#endif
+ }

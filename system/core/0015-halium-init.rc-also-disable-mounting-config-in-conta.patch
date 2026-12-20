@@ -28,10 +28,10 @@ Change-Id: Iefe6cf0b806d67acb5aedb52e8bc3275686bd550
  1 file changed, 4 insertions(+), 3 deletions(-)
 
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 8b2aad260a..fc63c3bf99 100644
+index d6672c9..1f4227e 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
-@@ -266,9 +266,10 @@ on init
+@@ -276,9 +276,10 @@ on init
  
      restorecon_recursive /mnt
  

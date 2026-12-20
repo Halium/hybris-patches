@@ -13,10 +13,10 @@ Change-Id: I8445a6613a471444d5aace295ce049e3b88e19ed
  1 file changed, 6 insertions(+)
 
 diff --git a/init/property_service.cpp b/init/property_service.cpp
-index fe1145e1f0..40fbe6263e 100644
+index f602678..dfb0c81 100644
 --- a/init/property_service.cpp
 +++ b/init/property_service.cpp
-@@ -1200,6 +1200,12 @@ void PropertyLoadBootDefaults() {
+@@ -1232,6 +1232,12 @@ void PropertyLoadBootDefaults() {
      load_properties_from_partition("odm", /* support_legacy_path_until */ 28);
      load_properties_from_partition("product", /* support_legacy_path_until */ 30);
  

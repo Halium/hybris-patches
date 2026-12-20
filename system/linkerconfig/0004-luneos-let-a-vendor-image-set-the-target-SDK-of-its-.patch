@@ -1,0 +1,197 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 8 Nov 2026 05:21:23 +0100
+Subject: [PATCH] (luneos) let a vendor image set the target SDK of its
+ binaries
+
+Turn on enable.target.sdk.version for the vendor section. The linker
+then takes the target SDK of a vendor binary from a .version file in
+the binary's directory (/vendor/bin/.version for /vendor/bin), and
+keeps the default when there is none, so a vendor image without such a
+file sees no change.
+
+A native vendor binary otherwise runs with the GSI's target SDK, and
+bionic makes some old misuse fatal from SDK 28 on: pthread_mutex_lock on
+a destroyed mutex is __fortify_fatal there and EBUSY below it. The Nexus
+5's camera daemon (Android 6.0.1 blobs, SDK 23) does exactly that, and
+aborts on this GSI where its own platform let it run. Its vendor image
+now ships /vendor/bin/.version = 23.
+
+Section gets EnableTargetSdkVersion(), which writes the property right
+under the section header. The configuration parser of the contents
+tests skips that line, as it is no namespace property, and the golden
+outputs gain it in their [vendor] sections.
+
+The golden diff test still reports libselinux_stubs.so and libwvshim.so
+in the vendor and default namespaces' system links: the earlier commits
+that added them did not update the goldens.
+
+Change-Id: I61cf07fa1f705b94134b31426ce8a6f280ea66fa
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ contents/section/vendor.cc                       | 12 +++++++++++-
+ .../configuration/include/linkerconfigparser.h   |  4 ++++
+ modules/include/linkerconfig/section.h           |  7 +++++++
+ modules/section.cc                               |  4 ++++
+ modules/tests/section_test.cc                    | 16 ++++++++++++++++
+ testdata/golden_output/guest/ld.config.txt       |  1 +
+ testdata/golden_output/stage1/ld.config.txt      |  1 +
+ testdata/golden_output/stage2/ld.config.txt      |  1 +
+ .../golden_output/vendor_with_vndk/ld.config.txt |  1 +
+ 9 files changed, 46 insertions(+), 1 deletion(-)
+
+diff --git a/contents/section/vendor.cc b/contents/section/vendor.cc
+index f98de54..de779dc 100644
+--- a/contents/section/vendor.cc
++++ b/contents/section/vendor.cc
+@@ -63,8 +63,18 @@ Section BuildVendorSection(Context& ctx) {
+ 
+   AddVendorSubdirNamespaceProviders(ctx, libs_providers);
+ 
+-  return BuildSection(
++  Section section = BuildSection(
+       ctx, "vendor", std::move(namespaces), visible_apexes, libs_providers);
++  // (luneos) Let a vendor image ship /vendor/bin/.version (and so on per
++  // directory) to run its binaries with the target SDK they were built for.
++  // Bionic turns some old misuse fatal only for target SDK 28 and up - a
++  // pthread_mutex_lock on a destroyed mutex is __fortify_fatal there and EBUSY
++  // below it - and native vendor daemons otherwise get the platform's SDK, so
++  // a 2015 camera daemon racing its own teardown aborts on this GSI where its
++  // own platform let it run. Without a .version file nothing changes: the
++  // linker keeps the default target SDK.
++  section.EnableTargetSdkVersion();
++  return section;
+ }
+ }  // namespace contents
+ }  // namespace linkerconfig
+diff --git a/contents/tests/configuration/include/linkerconfigparser.h b/contents/tests/configuration/include/linkerconfigparser.h
+index 125829a..a8fb793 100644
+--- a/contents/tests/configuration/include/linkerconfigparser.h
++++ b/contents/tests/configuration/include/linkerconfigparser.h
+@@ -237,6 +237,10 @@ inline void ParseConfiguration(const std::string& configuration_str,
+     } else {
+       if (std::regex_match(line, match, additional_namespaces_regex)) {
+         ParseAdditionalNamespaces(match, *current_section);
++      } else if (line == "enable.target.sdk.version = true") {
++        // (luneos) A section-level linker property, not a namespace one; it
++        // does not change which libraries a namespace can see.
++        continue;
+       } else {
+         EXPECT_TRUE(std::regex_match(line, match, namespace_base_regex)) << line;
+         ASSERT_EQ(5u, match.size()) << line;
+diff --git a/modules/include/linkerconfig/section.h b/modules/include/linkerconfig/section.h
+index 7088e5c..b7fec4c 100644
+--- a/modules/include/linkerconfig/section.h
++++ b/modules/include/linkerconfig/section.h
+@@ -77,6 +77,12 @@ class Section {
+   Section(Section&&) = default;
+ 
+   void WriteConfig(ConfigWriter& writer) const;
++  // Writes "enable.target.sdk.version = true": the linker then takes the
++  // target SDK of a binary in this section from <dirname(binary)>/.version,
++  // and keeps the default when that file does not exist.
++  void EnableTargetSdkVersion() {
++    enable_target_sdk_version_ = true;
++  }
+   std::vector<std::string> GetBinaryPaths();
+   std::string GetName();
+ 
+@@ -93,6 +99,7 @@ class Section {
+  private:
+   const std::string name_;
+   std::vector<Namespace> namespaces_;
++  bool enable_target_sdk_version_ = false;
+ };
+ }  // namespace modules
+ }  // namespace linkerconfig
+diff --git a/modules/section.cc b/modules/section.cc
+index 35d66b8..80bcada 100644
+--- a/modules/section.cc
++++ b/modules/section.cc
+@@ -36,6 +36,10 @@ namespace modules {
+ void Section::WriteConfig(ConfigWriter& writer) const {
+   writer.WriteLine("[" + name_ + "]");
+ 
++  if (enable_target_sdk_version_) {
++    writer.WriteLine("enable.target.sdk.version = true");
++  }
++
+   if (namespaces_.size() > 1) {
+     std::vector<std::string> additional_namespaces;
+     for (const auto& ns : namespaces_) {
+diff --git a/modules/tests/section_test.cc b/modules/tests/section_test.cc
+index cf0469a..d8b1f6b 100644
+--- a/modules/tests/section_test.cc
++++ b/modules/tests/section_test.cc
+@@ -138,6 +138,22 @@ TEST(linkerconfig_section, section_with_namespaces) {
+   ASSERT_EQ(kSectionWithNamespacesExpectedResult, config);
+ }
+ 
++TEST(linkerconfig_section, section_with_target_sdk_version) {
++  ConfigWriter writer;
++
++  std::vector<Namespace> namespaces;
++  namespaces.emplace_back(CreateNamespaceWithPaths("default", false, false));
++
++  Section section("test_section", std::move(namespaces));
++  section.EnableTargetSdkVersion();
++  section.WriteConfig(writer);
++  auto config = writer.ToString();
++  // The flag goes right under the section header, and the rest is unchanged.
++  std::string expected = kSectionWithOneNamespaceExpectedResult;
++  expected.insert(expected.find('\n') + 1, "enable.target.sdk.version = true\n");
++  ASSERT_EQ(expected, config);
++}
++
+ TEST(linkerconfig_section, section_with_one_namespace) {
+   android::linkerconfig::modules::ConfigWriter writer;
+ 
+diff --git a/testdata/golden_output/guest/ld.config.txt b/testdata/golden_output/guest/ld.config.txt
+index 684a11d..a466425 100644
+--- a/testdata/golden_output/guest/ld.config.txt
++++ b/testdata/golden_output/guest/ld.config.txt
+@@ -739,6 +739,7 @@ namespace.vndk_product.links = default,com_android_neuralnetworks
+ namespace.vndk_product.link.default.shared_libs = libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-i686-android.so:libdl.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libsync.so:libvndksupport.so:libvulkan.so:libdl_android.so:libclang_rt.asan-arm-android.so:libclang_rt.hwasan-arm-android.so:libclang_rt.hwasan-i686-android.so:libclang_rt.tsan-arm-android.so:libclang_rt.tsan-i686-android.so:libclang_rt.ubsan_standalone-arm-android.so:libclang_rt.ubsan_standalone-i686-android.so
+ namespace.vndk_product.link.com_android_neuralnetworks.shared_libs = libneuralnetworks.so
+ [vendor]
++enable.target.sdk.version = true
+ additional.namespaces = com_android_adbd,com_android_art,com_android_i18n,com_android_media,com_android_neuralnetworks,com_android_os_statsd,com_android_resolv,com_android_runtime,com_android_systemext1,com_odm_service1,com_vendor_service1,com_vendor_service3,rs,system,vndk
+ namespace.default.isolated = true
+ namespace.default.visible = true
+diff --git a/testdata/golden_output/stage1/ld.config.txt b/testdata/golden_output/stage1/ld.config.txt
+index f858a9f..74f07ee 100644
+--- a/testdata/golden_output/stage1/ld.config.txt
++++ b/testdata/golden_output/stage1/ld.config.txt
+@@ -375,6 +375,7 @@ namespace.sphal.links = default,rs
+ namespace.sphal.link.default.shared_libs = libft2.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-i686-android.so:libdl.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libsync.so:libvndksupport.so:libvulkan.so:libdl_android.so:libclang_rt.asan-arm-android.so:libclang_rt.hwasan-arm-android.so:libclang_rt.hwasan-i686-android.so:libclang_rt.tsan-arm-android.so:libclang_rt.tsan-i686-android.so:libclang_rt.ubsan_standalone-arm-android.so:libclang_rt.ubsan_standalone-i686-android.so
+ namespace.sphal.link.rs.shared_libs = libRS_internal.so
+ [vendor]
++enable.target.sdk.version = true
+ additional.namespaces = com_android_art,com_android_i18n,com_android_runtime,rs,system
+ namespace.default.isolated = true
+ namespace.default.visible = true
+diff --git a/testdata/golden_output/stage2/ld.config.txt b/testdata/golden_output/stage2/ld.config.txt
+index 114ea2c..b244629 100644
+--- a/testdata/golden_output/stage2/ld.config.txt
++++ b/testdata/golden_output/stage2/ld.config.txt
+@@ -656,6 +656,7 @@ namespace.sphal.link.com_android_neuralnetworks.shared_libs = libneuralnetworks.
+ namespace.sphal.link.com_odm_service1.shared_libs = libodm.so
+ namespace.sphal.link.com_vendor_service1.shared_libs = libtest.so
+ [vendor]
++enable.target.sdk.version = true
+ additional.namespaces = com_android_adbd,com_android_art,com_android_i18n,com_android_media,com_android_neuralnetworks,com_android_os_statsd,com_android_resolv,com_android_runtime,com_android_systemext1,com_odm_service1,com_vendor_service1,com_vendor_service3,rs,system
+ namespace.default.isolated = true
+ namespace.default.visible = true
+diff --git a/testdata/golden_output/vendor_with_vndk/ld.config.txt b/testdata/golden_output/vendor_with_vndk/ld.config.txt
+index 0f4de4d..9af5e8e 100644
+--- a/testdata/golden_output/vendor_with_vndk/ld.config.txt
++++ b/testdata/golden_output/vendor_with_vndk/ld.config.txt
+@@ -719,6 +719,7 @@ namespace.vndk.links = default,com_android_neuralnetworks
+ namespace.vndk.link.default.shared_libs = libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-i686-android.so:libdl.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libsync.so:libvndksupport.so:libvulkan.so:libdl_android.so:libclang_rt.asan-arm-android.so:libclang_rt.hwasan-arm-android.so:libclang_rt.hwasan-i686-android.so:libclang_rt.tsan-arm-android.so:libclang_rt.tsan-i686-android.so:libclang_rt.ubsan_standalone-arm-android.so:libclang_rt.ubsan_standalone-i686-android.so
+ namespace.vndk.link.com_android_neuralnetworks.shared_libs = libneuralnetworks.so
+ [vendor]
++enable.target.sdk.version = true
+ additional.namespaces = com_android_adbd,com_android_art,com_android_i18n,com_android_media,com_android_neuralnetworks,com_android_os_statsd,com_android_resolv,com_android_runtime,com_android_systemext1,com_odm_service1,com_vendor_service1,com_vendor_service3,rs,system,vndk
+ namespace.default.isolated = true
+ namespace.default.visible = true
