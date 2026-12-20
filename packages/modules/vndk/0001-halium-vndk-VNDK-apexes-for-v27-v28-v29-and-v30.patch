@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 20 Dec 2026 10:29:08 +0100
+Subject: [PATCH] (halium) vndk: VNDK apexes for v27, v28, v29 and v30
+
+The tree builds the VNDK apexes v31 to v34. A vendor image of Android
+8.1, 9, 10 or 11 asks for com.android.vndk.v27 to v30, so a generic
+system image cannot serve those devices.
+
+Declare the four. Each needs its snapshot in prebuilts/vndk/v<ver>,
+which the manifest does not bring: v27 is last in the halium-11.0 tree,
+v28 and v29 in halium-13.0, v30 in halium-14.0.
+
+Soong drops a VNDK apex without a word when its API level is below
+cc.MinApiForArch, so check that the .apex files are in the image.
+
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ apex/Android.bp | 47 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
+diff --git a/apex/Android.bp b/apex/Android.bp
+index baf8d19..5fc01da 100644
+--- a/apex/Android.bp
++++ b/apex/Android.bp
+@@ -63,3 +63,50 @@ apex_vndk {
+     vndk_version: "31",
+     system_ext_specific: true,
+ }
++
++// v28 (Android 9) and v29 (Android 10) added so a 16 GSI can also serve the
++// oldest Treble-era vendors. Both snapshots were hardlinked into
++// prebuilts/vndk from the 13.0 tree, which is the newest tree that still
++// carries them; 16.0 natively shipped only v31-v34.
++//
++// v28 is what the Xiaomi Mi A1 (tissot) needs to run its existing Halium 9
++// vendor.img unchanged, without first rebuilding a vendor from LineageOS 20.
++//
++// Soong permits these: apex/vndk.go only disables a VNDK apex when its API
++// level is below cc.MinApiForArch, which is 21 on arm64. Note that when it
++// does trip, the apex is dropped SILENTLY, and BUILD_BROKEN_MISSING_REQUIRED_
++// MODULES hides the follow-on error - so always confirm the .apex files are
++// actually present in the built image rather than trusting a green build.
++// v27 (Android 8.1) - the oldest Treble vendor generation, so the floor of what
++// a 16 GSI could ever be asked to serve. Hardlinked in from the 11.0 tree, the
++// only one that still carries this snapshot.
++apex_vndk {
++    name: "com.android.vndk.v27",
++    defaults: ["vndk-apex-defaults"],
++    vndk_version: "27",
++    system_ext_specific: true,
++}
++
++apex_vndk {
++    name: "com.android.vndk.v29",
++    defaults: ["vndk-apex-defaults"],
++    vndk_version: "29",
++    system_ext_specific: true,
++}
++
++apex_vndk {
++    name: "com.android.vndk.v28",
++    defaults: ["vndk-apex-defaults"],
++    vndk_version: "28",
++    system_ext_specific: true,
++}
++
++// v30 (Android 11) added for halium_arm serving MT6739 / vendor-11 devices.
++// The v30 VNDK snapshot was ported into prebuilts/vndk/v30 from the 14.0 tree;
++// this tree natively shipped only v31-v34.
++apex_vndk {
++    name: "com.android.vndk.v30",
++    defaults: ["vndk-apex-defaults"],
++    vndk_version: "30",
++    system_ext_specific: true,
++}
