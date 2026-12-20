@@ -14,10 +14,10 @@ Change-Id: I7893b0a809dffec49c15f36621363552d2e08667
  1 file changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/libprocessgroup/setup/cgroup_map_write.cpp b/libprocessgroup/setup/cgroup_map_write.cpp
-index 899b4e9524..a6f43f9a1b 100644
+index 0b26e95..e76972c 100644
 --- a/libprocessgroup/setup/cgroup_map_write.cpp
 +++ b/libprocessgroup/setup/cgroup_map_write.cpp
-@@ -154,8 +154,19 @@ static bool MountV2CgroupController(const CgroupDescriptor& descriptor) {
+@@ -153,8 +153,19 @@ static bool MountV2CgroupController(const CgroupDescriptor& descriptor) {
          LOG(INFO) << "Mounting memcg with memory_recursiveprot failed. Retrying without.";
          if (mount("none", controller->path(), "cgroup2", MS_NODEV | MS_NOEXEC | MS_NOSUID,
                    nullptr) < 0) {

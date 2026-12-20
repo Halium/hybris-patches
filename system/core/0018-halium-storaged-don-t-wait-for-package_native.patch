@@ -10,7 +10,7 @@ Signed-off-by: Muhammad <muhammad23012009@hotmail.com>
  1 file changed, 6 insertions(+)
 
 diff --git a/storaged/storaged_uid_monitor.cpp b/storaged/storaged_uid_monitor.cpp
-index f47bf72b3c..71c5f3a39a 100644
+index f47bf72..71c5f3a 100644
 --- a/storaged/storaged_uid_monitor.cpp
 +++ b/storaged/storaged_uid_monitor.cpp
 @@ -125,11 +125,17 @@ void get_uid_names(const vector<int>& uids, const vector<std::string*>& uid_name

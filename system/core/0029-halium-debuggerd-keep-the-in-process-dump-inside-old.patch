@@ -1,0 +1,202 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 22:06:10 +0100
+Subject: [PATCH] (halium) debuggerd: keep the in-process dump inside old
+ seccomp filters
+
+A process that cannot exec crash_dump (no_new_privs, which is what a
+seccomp filter needs) writes its own tombstone or backtrace from the
+signal handler, and that code runs under the process's filter. On a
+Halium device the filter comes from the vendor image, written for the
+debuggerd of the vendor's Android release: the dump may only use what
+that release's dump used.
+
+Android 17 added getppid() to it, and uname() and sysinfo() were there
+before but are not in every vendor's filter either. MediaTek's
+media.c2 service on the BraX3 (a prebuilt that still links
+libstagefright_foundation-v33.so) allows none of the three: a crash of
+it ended in SIGSYS from inside the dump, with no tombstone and the
+original signal lost. With this it writes its tombstone.
+
+Get the three values without those calls:
+- the parent pid from /proc/self/stat (halium_ppid.h),
+- the kernel release from /proc/sys/kernel/osrelease,
+- the uptime from clock_gettime(CLOCK_BOOTTIME), which is what
+  sysinfo() reports.
+
+openat(), read(), close() and clock_gettime() are calls the dump made
+already.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I4591595116858dbe0623d27564c45ceebc614028
+---
+ debuggerd/handler/debuggerd_fallback.cpp      |  3 +-
+ debuggerd/libdebuggerd/backtrace.cpp          |  3 +-
+ .../include/libdebuggerd/halium_ppid.h        | 53 +++++++++++++++++++
+ debuggerd/libdebuggerd/tombstone.cpp          |  3 +-
+ debuggerd/libdebuggerd/tombstone_proto.cpp    | 18 ++++---
+ 5 files changed, 71 insertions(+), 9 deletions(-)
+ create mode 100644 debuggerd/libdebuggerd/include/libdebuggerd/halium_ppid.h
+
+diff --git a/debuggerd/handler/debuggerd_fallback.cpp b/debuggerd/handler/debuggerd_fallback.cpp
+index 921846b..df30408 100644
+--- a/debuggerd/handler/debuggerd_fallback.cpp
++++ b/debuggerd/handler/debuggerd_fallback.cpp
+@@ -41,6 +41,7 @@
+ #include "util.h"
+ 
+ #include "libdebuggerd/backtrace.h"
++#include "libdebuggerd/halium_ppid.h"
+ #include "libdebuggerd/tombstone.h"
+ 
+ using android::base::unique_fd;
+@@ -96,7 +97,7 @@ class ScopedUseFallbackAllocator {
+ static void debuggerd_fallback_trace(int output_fd, ucontext_t* ucontext) {
+   ThreadInfo thread;
+   thread.pid = getpid();
+-  thread.ppid = getppid();
++  thread.ppid = halium_getppid();  // Halium: see libdebuggerd/halium_ppid.h
+   thread.tid = gettid();
+   thread.thread_name = get_thread_name(gettid());
+   thread.registers.reset(
+diff --git a/debuggerd/libdebuggerd/backtrace.cpp b/debuggerd/libdebuggerd/backtrace.cpp
+index 7a15cb4..304507c 100644
+--- a/debuggerd/libdebuggerd/backtrace.cpp
++++ b/debuggerd/libdebuggerd/backtrace.cpp
+@@ -40,6 +40,7 @@
+ #include <unwindstack/AndroidUnwinder.h>
+ #include <unwindstack/Unwinder.h>
+ 
++#include "libdebuggerd/halium_ppid.h"
+ #include "libdebuggerd/types.h"
+ #include "libdebuggerd/utility.h"
+ #include "util.h"
+@@ -110,7 +111,7 @@ void dump_backtrace_header(int output_fd) {
+   log.amfd_data = nullptr;
+ 
+   pid_t pid = getpid();
+-  pid_t ppid = getppid();
++  pid_t ppid = halium_getppid();  // Halium: see libdebuggerd/halium_ppid.h
+   dump_process_header(&log, pid, ppid, get_command_line(pid));
+ }
+ 
+diff --git a/debuggerd/libdebuggerd/include/libdebuggerd/halium_ppid.h b/debuggerd/libdebuggerd/include/libdebuggerd/halium_ppid.h
+new file mode 100644
+index 0000000..c817660
+--- /dev/null
++++ b/debuggerd/libdebuggerd/include/libdebuggerd/halium_ppid.h
+@@ -0,0 +1,53 @@
++/*
++ * Halium: the parent pid without the getppid() system call.
++ *
++ * The fallback dump runs inside processes that are under a seccomp filter, and
++ * on a Halium device that filter comes from the vendor image. The filters of
++ * vendors older than Android 17 do not list getppid(), which the fallback dump
++ * only started calling in Android 17, so a plain stack dump request killed the
++ * process with SIGSYS (seen on MediaTek's media.c2 service). openat(), read()
++ * and close() are what the dump already uses, so read it from /proc instead.
++ */
++
++#pragma once
++
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/types.h>
++#include <unistd.h>
++
++static inline pid_t halium_getppid() {
++  // "pid (comm) state ppid ...": comm can hold spaces and brackets, so start
++  // from the last ')'.
++  char buf[512];
++  int fd;
++  do {
++    fd = open("/proc/self/stat", O_RDONLY | O_CLOEXEC);
++  } while (fd == -1 && errno == EINTR);
++  if (fd < 0) return 0;
++  ssize_t len;
++  do {
++    len = read(fd, buf, sizeof(buf) - 1);
++  } while (len == -1 && errno == EINTR);
++  close(fd);
++  if (len <= 0) return 0;
++  buf[len] = '\0';
++
++  const char* p = nullptr;
++  for (ssize_t i = 0; i < len; ++i) {
++    if (buf[i] == ')') p = &buf[i];
++  }
++  if (p == nullptr) return 0;
++  ++p;
++  while (*p == ' ') ++p;
++  if (*p == '\0') return 0;
++  ++p;  // the state letter
++  while (*p == ' ') ++p;
++
++  pid_t ppid = 0;
++  while (*p >= '0' && *p <= '9') {
++    ppid = ppid * 10 + (*p - '0');
++    ++p;
++  }
++  return ppid;
++}
+diff --git a/debuggerd/libdebuggerd/tombstone.cpp b/debuggerd/libdebuggerd/tombstone.cpp
+index aaffcb3..ed49a83 100644
+--- a/debuggerd/libdebuggerd/tombstone.cpp
++++ b/debuggerd/libdebuggerd/tombstone.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "libdebuggerd/tombstone.h"
+ #include "libdebuggerd/tombstone_proto_to_text.h"
++#include "libdebuggerd/halium_ppid.h"
+ 
+ #include <errno.h>
+ #include <signal.h>
+@@ -56,7 +57,7 @@ void engrave_tombstone_ucontext(int tombstone_fd, int proto_fd, uint64_t abort_m
+                                 siginfo_t* siginfo, ucontext_t* ucontext) {
+   pid_t uid = getuid();
+   pid_t pid = getpid();
+-  pid_t ppid = getppid();
++  pid_t ppid = halium_getppid();  // Halium: see libdebuggerd/halium_ppid.h
+   pid_t target_tid = gettid();
+ 
+   log_t log;
+diff --git a/debuggerd/libdebuggerd/tombstone_proto.cpp b/debuggerd/libdebuggerd/tombstone_proto.cpp
+index e2c5c6d..f4b58dd 100644
+--- a/debuggerd/libdebuggerd/tombstone_proto.cpp
++++ b/debuggerd/libdebuggerd/tombstone_proto.cpp
+@@ -918,9 +918,13 @@ void engrave_tombstone_proto(Tombstone* tombstone, unwindstack::AndroidUnwinder*
+   result.set_revision(android::base::GetProperty("ro.revision", "unknown"));
+   result.set_timestamp(get_timestamp());
+ 
+-  utsname buf;
+-  if (uname(&buf) == 0) {
+-    result.set_kernel_release(buf.release);
++  // Halium: read it from /proc and not with uname(). This also runs in-process
++  // under a vendor's seccomp filter (see libdebuggerd/halium_ppid.h), and the
++  // filters of older vendors do not list uname(): the dump of a crashing
++  // process then died of SIGSYS and hid the crash it was reporting.
++  std::string kernel_release;
++  if (android::base::ReadFileToString("/proc/sys/kernel/osrelease", &kernel_release)) {
++    result.set_kernel_release(android::base::Trim(kernel_release));
+   }
+ 
+   const ThreadInfo& target_thread = threads.at(target_tid);
+@@ -932,13 +936,15 @@ void engrave_tombstone_proto(Tombstone* tombstone, unwindstack::AndroidUnwinder*
+   // The main thread must have a valid siginfo.
+   CHECK(target_thread.siginfo != nullptr);
+ 
+-  struct sysinfo si;
+-  sysinfo(&si);
++  // Halium: not sysinfo(), for the same reason as uname() above. Its uptime is
++  // CLOCK_BOOTTIME in seconds, and clock_gettime() is in every filter.
++  struct timespec boottime = {};
++  clock_gettime(CLOCK_BOOTTIME, &boottime);
+   android::procinfo::ProcessInfo proc_info;
+   std::string error;
+   if (android::procinfo::GetProcessInfo(target_thread.pid, &proc_info, &error)) {
+     uint64_t starttime = proc_info.starttime / sysconf(_SC_CLK_TCK);
+-    result.set_process_uptime(si.uptime - starttime);
++    result.set_process_uptime(boottime.tv_sec - starttime);
+   } else {
+     async_safe_format_log(ANDROID_LOG_ERROR, LOG_TAG, "failed to read process info: %s",
+                           error.c_str());

@@ -12,7 +12,7 @@ Change-Id: Idfb6408490f09674c9c56ae5bb7901e83b842cfe
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/libc/system_properties/prop_area.cpp b/libc/system_properties/prop_area.cpp
-index 0c8c1454d..3f26d5215 100644
+index 0c8c145..3f26d52 100644
 --- a/libc/system_properties/prop_area.cpp
 +++ b/libc/system_properties/prop_area.cpp
 @@ -114,7 +114,9 @@ prop_area* prop_area::map_fd_ro(const int fd) {

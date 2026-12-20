@@ -12,7 +12,7 @@ Change-Id: I536ce5f15b995243de1284238763d95d55997168
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/property_service/libpropertyinfoparser/property_info_parser.cpp b/property_service/libpropertyinfoparser/property_info_parser.cpp
-index 489d81a67c..622bd0f24b 100644
+index 489d81a..622bd0f 100644
 --- a/property_service/libpropertyinfoparser/property_info_parser.cpp
 +++ b/property_service/libpropertyinfoparser/property_info_parser.cpp
 @@ -205,7 +205,9 @@ bool PropertyInfoAreaFile::LoadPath(const char* filename) {

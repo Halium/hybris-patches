@@ -16,7 +16,7 @@ Signed-off-by: Simonas Leleiva <simonas.leleiva@meramo.co.uk>
  1 file changed, 7 insertions(+), 2 deletions(-)
 
 diff --git a/libc/bionic/locale.cpp b/libc/bionic/locale.cpp
-index a1d690965..99f1b2ec6 100644
+index a1d6909..99f1b2e 100644
 --- a/libc/bionic/locale.cpp
 +++ b/libc/bionic/locale.cpp
 @@ -35,7 +35,8 @@

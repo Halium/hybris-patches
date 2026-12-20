@@ -22,10 +22,10 @@ Change-Id: Ia43aaa40e528416810414feb0c4a6dce4f9d548d
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/healthd/healthd_mode_charger.cpp b/healthd/healthd_mode_charger.cpp
-index 54b469be39..770422c3a7 100644
+index b8b77fb..5c4fbde 100644
 --- a/healthd/healthd_mode_charger.cpp
 +++ b/healthd/healthd_mode_charger.cpp
-@@ -499,7 +499,7 @@ void Charger::ProcessKey(int code, int64_t now) {
+@@ -501,7 +501,7 @@ void Charger::ProcessKey(int code, int64_t now) {
                  } else {
                      if (batt_anim_.cur_level >= boot_min_cap_) {
                          LOGW("[%" PRId64 "] rebooting\n", now);

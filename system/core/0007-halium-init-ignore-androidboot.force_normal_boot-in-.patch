@@ -10,10 +10,10 @@ Change-Id: I43e021524edd0ca970bb5158f50b1ab3f4db3f59
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
-index 8c7a145a17..4a11093c5f 100644
+index 01a85b3..be4b2ba 100644
 --- a/init/first_stage_init.cpp
 +++ b/init/first_stage_init.cpp
-@@ -115,8 +115,10 @@ void FreeRamdisk(DIR* dir, dev_t dev) {
+@@ -114,8 +114,10 @@ void FreeRamdisk(DIR* dir, dev_t dev) {
  }
  
  bool ForceNormalBoot(const std::string& cmdline, const std::string& bootconfig) {

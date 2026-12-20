@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <Github.com@herrie.org>
+Date: Sun, 30 Aug 2026 07:28:05 +0200
+Subject: [PATCH] init: tee logging to /dev/socket/init.log for container boots
+
+Inside the Halium LXC container init often has no usable /dev/kmsg: the host
+owns /dev, and first stage's mknod of /dev/kmsg is one of the calls that can
+fail there. KernelLogger then discards every line, so an init that dies early
+leaves no trace at all. Worse, init is built with REBOOT_BOOTLOADER_ON_PANIC,
+so its signal handler turns a fatal signal into reboot() instead of a crash -
+the kernel records nothing either, because the signal was handled - and a pid
+namespace delivers that reboot as SIGHUP. Everything the container manager can
+report is
+
+    Child <pid> ended on signal Hangup(1)
+
+with nothing anywhere to say why.
+
+Tee every line to /dev/socket/init.log as well. The container config
+bind-mounts /dev/socket from the host, so the log outlives the container and
+can be read from outside it after init is gone.
+
+This is how the Android 16 GSI's PropertyInit failure was finally found: with
+the tee in place init printed its InitFatalReboot backtrace, naming
+prop_area::map_prop_area_rw - the host's 4M /dev running out of pages while
+mapping one 128K prop_area per SELinux property context, of which a 16 GSI has
+about 557.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Pq4sDfAxpaJ6MA9RkQHeFR
+Change-Id: I6f956aa9f10d3c1c26610d1eb9aab1c1586f5a98
+---
+ init/util.cpp | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/init/util.cpp b/init/util.cpp
+index d0bbae2..873ac85 100644
+--- a/init/util.cpp
++++ b/init/util.cpp
+@@ -669,9 +669,31 @@ void SetStdioToDevNull(char** argv) {
+     if (fd > STDERR_FILENO) close(fd);
+ }
+ 
++// Halium: inside the LXC container /dev/kmsg is often not creatable (the host
++// owns /dev), so KernelLogger silently discards everything and an early failure
++// leaves no trace at all - the process just aborts and the kernel turns the
++// resulting reboot() into SIGHUP for the pid namespace. Tee every line to
++// /dev/socket/init.log as well; the host bind-mounts /dev/socket, so this is
++// readable from outside the container.
++static void HaliumTeeLogger(android::base::LogId id, android::base::LogSeverity severity,
++                            const char* tag, const char* file, unsigned int line,
++                            const char* message) {
++    android::base::KernelLogger(id, severity, tag, file, line, message);
++
++    int fd = open("/dev/socket/init.log", O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
++    if (fd < 0) return;
++    char buf[1024];
++    int n = snprintf(buf, sizeof(buf), "[%d] %s\n", static_cast<int>(severity), message);
++    if (n > 0) {
++        ssize_t unused = write(fd, buf, n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1);
++        (void)unused;
++    }
++    close(fd);
++}
++
+ void InitKernelLogging(char** argv) {
+     SetFatalRebootTarget();
+-    android::base::InitLogging(argv, &android::base::KernelLogger, InitAborter);
++    android::base::InitLogging(argv, &HaliumTeeLogger, InitAborter);
+ }
+ 
+ bool IsRecoveryMode() {

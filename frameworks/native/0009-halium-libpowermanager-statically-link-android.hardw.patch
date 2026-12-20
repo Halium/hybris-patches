@@ -13,7 +13,7 @@ Change-Id: Ie7505c96a0c3b32f787c2c597855b63399101c73
  1 file changed, 4 insertions(+)
 
 diff --git a/services/powermanager/Android.bp b/services/powermanager/Android.bp
-index 78f8f7bd96..43c124578c 100644
+index 78f8f7b..43c1245 100644
 --- a/services/powermanager/Android.bp
 +++ b/services/powermanager/Android.bp
 @@ -35,9 +35,13 @@ cc_library_shared {

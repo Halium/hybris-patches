@@ -9,10 +9,10 @@ Change-Id: I8193b1af06f60bd8304a04a44fc90400c54d0660
  1 file changed, 9 insertions(+), 3 deletions(-)
 
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index fc63c3bf99..8bfd941818 100644
+index 1f4227e..cea52d6 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
-@@ -1109,10 +1109,14 @@ on post-fs-data
+@@ -1115,10 +1115,14 @@ on post-fs-data
      # Start the on-device signing daemon, and wait for it to finish, to ensure
      # ART artifacts are generated if needed.
      # Must start after 'derive_classpath' to have *CLASSPATH variables set.
@@ -29,7 +29,7 @@ index fc63c3bf99..8bfd941818 100644
  
      # Bump the boot level to 1000000000; this prevents further on-device signing.
      # This is a special value that shuts down the thread which listens for
-@@ -1166,7 +1170,9 @@ on bpf-progs-loaded
+@@ -1147,7 +1151,9 @@ on property:vold.checkpoint_committed=1
  # It is recommended to put unnecessary data/ initialization from post-fs-data
  # to start-zygote in device's init.rc to unblock zygote start.
  on zygote-start

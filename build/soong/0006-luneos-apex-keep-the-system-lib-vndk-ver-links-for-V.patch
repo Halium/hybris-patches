@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 17:51:51 +0100
+Subject: [PATCH] (luneos) apex: keep the /system/lib*/vndk-<ver> links for
+ VNDK <= 29
+
+Android 17 removed these compat symlinks. The GSI still ships the v27, v28 and
+v29 VNDK snapshots for Android 8.1 to 10 vendors, whose prebuilt VNDK libraries
+look themselves up under /system/lib{,64}/vndk{,-sp}-<ver>, so make the links
+again. The block is the one Android 16 had.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I4d45e7c3b7a49844233ffceb3a133b425e7c6b53
+---
+ apex/vndk.go | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/apex/vndk.go b/apex/vndk.go
+index 5f0e2e9..5e1ca91 100644
+--- a/apex/vndk.go
++++ b/apex/vndk.go
+@@ -15,6 +15,8 @@
+ package apex
+ 
+ import (
++	"strings"
++
+ 	"android/soong/android"
+ 	"android/soong/cc"
+ 
+@@ -110,6 +112,32 @@ func makeCompatSymlinks(name string, ctx android.ModuleContext) (symlinks androi
+ 		symlinks = append(symlinks, ctx.InstallAbsoluteSymlink(dir, linkName, target))
+ 	}
+ 
++	// LuneOS: Android 17 dropped these links together with the last in-tree user of
++	// VNDK <= 29. The GSI still ships the v27-v29 snapshots (PRODUCT_EXTRA_VNDK_VERSIONS)
++	// for Android 8.1-10 vendors, whose prebuilt VNDK libraries look themselves up
++	// under /system/lib{,64}/vndk{,-sp}-<ver>, so keep making them.
++	if strings.HasPrefix(name, vndkApexNamePrefix) {
++		vndkVersion := strings.TrimPrefix(name, vndkApexNamePrefix)
++		if ver, err := android.ApiLevelFromUser(ctx, vndkVersion); err != nil {
++			ctx.ModuleErrorf("apex_vndk should be named as %v<ver:number>: %s", vndkApexNamePrefix, name)
++			return
++		} else if ver.GreaterThan(android.SdkVersion_Android10) {
++			return
++		}
++		// the name of vndk apex is formatted "com.android.vndk.v" + version
++		apexName := vndkApexNamePrefix + vndkVersion
++		if ctx.Config().Android64() {
++			dir := android.PathForModuleInPartitionInstall(ctx, "system", "lib64")
++			addSymlink("/apex/"+apexName+"/lib64", dir, "vndk-sp-"+vndkVersion)
++			addSymlink("/apex/"+apexName+"/lib64", dir, "vndk-"+vndkVersion)
++		}
++		if !ctx.Config().Android64() || ctx.DeviceConfig().DeviceSecondaryArch() != "" {
++			dir := android.PathForModuleInPartitionInstall(ctx, "system", "lib")
++			addSymlink("/apex/"+apexName+"/lib", dir, "vndk-sp-"+vndkVersion)
++			addSymlink("/apex/"+apexName+"/lib", dir, "vndk-"+vndkVersion)
++		}
++	}
++
+ 	// http://b/121248172 - create a link from /system/usr/icu to
+ 	// /apex/com.android.i18n/etc/icu so that apps can find the ICU .dat file.
+ 	// A symlink can't overwrite a directory and the /system/usr/icu directory once

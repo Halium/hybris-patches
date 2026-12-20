@@ -12,7 +12,7 @@ Change-Id: Ibf1a06fd9befb9fa379de591cf221db178f603fc
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/daemon/main.cpp b/daemon/main.cpp
-index 87e56dde..24d19524 100644
+index 87e56dd..24d1952 100644
 --- a/daemon/main.cpp
 +++ b/daemon/main.cpp
 @@ -225,7 +225,7 @@ int adbd_main() {

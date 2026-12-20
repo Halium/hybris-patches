@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 19:57:16 +0100
+Subject: [PATCH] (halium) init: keep the first stage in the system init
+
+Android 17 builds first_stage_init.cpp only into the ramdisk and recovery
+binaries, and /system/bin/init aborts with "Second-stage init requires an
+argument to main()" when it is started bare. LXC starts the Halium container
+exactly that way (lxc.init.cmd = /init), so the container's init died at once
+with exit status 127 and nothing came up.
+
+Build the first stage into init_second_stage again, the way the recovery
+variant still does, behind a HALIUM_FIRST_STAGE define of its own so the
+recovery-only parts of init.cpp stay out.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: Ia4010cae0b8bfd8ca32bd775cba54e1e41bee12c
+---
+ init/Android.bp | 8 ++++++++
+ init/main.cpp   | 2 +-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/init/Android.bp b/init/Android.bp
+index a6b7e91..2f622ed 100644
+--- a/init/Android.bp
++++ b/init/Android.bp
+@@ -336,6 +336,14 @@ cc_binary {
+     name: "init_second_stage",
+     defaults: ["init_second_stage_defaults"],
+     static_libs: ["libinit"],
++    // Halium: LXC starts the container with a bare /init, so the system init
++    // has to carry the first stage too, as the recovery one does.
++    cflags: ["-DHALIUM_FIRST_STAGE"],
++    srcs: [
++        "first_stage_init.cpp",
++        "first_stage_mount.cpp",
++        "first_stage_mount_android.cpp",
++    ],
+     visibility: ["//visibility:any_system_partition"],
+     required: [
+         "init.rc",
+diff --git a/init/main.cpp b/init/main.cpp
+index bb09f30..5f1f41b 100644
+--- a/init/main.cpp
++++ b/init/main.cpp
+@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
+         }
+     }
+ 
+-#if defined(FIRST_STAGE_INIT) || defined(RECOVERY)
++#if defined(FIRST_STAGE_INIT) || defined(RECOVERY) || defined(HALIUM_FIRST_STAGE)
+     return FirstStageMain(argc, argv);
+ #else
+     LOG(FATAL) << "Second-stage init requires an argument to main()";

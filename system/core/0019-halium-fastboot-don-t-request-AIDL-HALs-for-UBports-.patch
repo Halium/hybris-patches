@@ -15,7 +15,7 @@ Change-Id: I9c03b9fa013610d7495f7ba3cc60d9d9b17dd227
  1 file changed, 2 insertions(+)
 
 diff --git a/fastboot/device/fastboot_device.cpp b/fastboot/device/fastboot_device.cpp
-index 43fd1bf355..5c78811a16 100644
+index 43fd1bf..5c78811 100644
 --- a/fastboot/device/fastboot_device.cpp
 +++ b/fastboot/device/fastboot_device.cpp
 @@ -110,9 +110,11 @@ FastbootDevice::FastbootDevice()

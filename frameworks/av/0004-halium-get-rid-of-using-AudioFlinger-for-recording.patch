@@ -20,7 +20,7 @@ Signed-off-by: Ondrej Kubik <ondrej.kubik@canonical.com>
 Change-Id: If4404ff15f543534a67a0661a753935bc5eff30e
 ---
  include/private/media/AudioTrackShared.h      |  13 +-
- media/libaudioclient/Android.bp               |   9 +
+ media/libaudioclient/Android.bp               |  19 +
  media/libaudioclient/AudioRecord.cpp          |  68 +-
  media/libaudioclient/AudioSystem.cpp          |  94 ++-
  media/libaudioclient/AudioTrackShared.cpp     |  15 +
@@ -39,7 +39,7 @@ Change-Id: If4404ff15f543534a67a0661a753935bc5eff30e
  media/libstagefright/AudioSource.cpp          |  32 +
  media/libstagefright/MPEG4Writer.cpp          |   3 +-
  .../include/media/stagefright/AudioSource.h   |  16 +
- 20 files changed, 1969 insertions(+), 67 deletions(-)
+ 20 files changed, 1979 insertions(+), 67 deletions(-)
  create mode 100644 media/libaudioclient/camera_record_service.cpp
  create mode 100644 media/libaudioclient/include/media/camera_record_service.h
  create mode 100644 media/libaudioclient/include/media/record_thread.h
@@ -48,10 +48,10 @@ Change-Id: If4404ff15f543534a67a0661a753935bc5eff30e
  create mode 100644 media/libaudioclient/record_track.cpp
 
 diff --git a/include/private/media/AudioTrackShared.h b/include/private/media/AudioTrackShared.h
-index bd638136ea..9209cdd6bc 100644
+index d042f00..de4e2e3 100644
 --- a/include/private/media/AudioTrackShared.h
 +++ b/include/private/media/AudioTrackShared.h
-@@ -389,14 +389,9 @@ public:
+@@ -404,14 +404,9 @@ public:
      // Call to force an obtainBuffer() to return quickly with -EINTR
      void        interrupt();
  
@@ -68,7 +68,7 @@ index bd638136ea..9209cdd6bc 100644
      void        setMinimum(size_t minimum) {
          // This can only happen on a 64-bit client
          if (minimum > UINT32_MAX) {
-@@ -409,9 +404,7 @@ public:
+@@ -424,9 +419,7 @@ public:
      // in order for the client to be aligned at start of buffer
      virtual size_t  getMisalignment();
  
@@ -80,7 +80,7 @@ index bd638136ea..9209cdd6bc 100644
      int32_t getState() const { return mCblk->mState; }
      uint32_t      getBufferSizeInFrames() const { return mBufferSizeInFrames; }
 diff --git a/media/libaudioclient/Android.bp b/media/libaudioclient/Android.bp
-index fa78ae206d..c5d55818e4 100644
+index efd550d..c0efc0e 100644
 --- a/media/libaudioclient/Android.bp
 +++ b/media/libaudioclient/Android.bp
 @@ -79,6 +79,9 @@ cc_library {
@@ -93,25 +93,7 @@ index fa78ae206d..c5d55818e4 100644
      ],
      include_dirs: ["system/media/audio_utils/include"],
      export_include_dirs: ["include"],
-@@ -122,6 +125,9 @@ cc_library {
-         "RecordingActivityTracker.cpp",
-         "ToneGenerator.cpp",
-         "TrackPlayerBase.cpp",
-+        "record_thread.cpp",
-+        "record_track.cpp",
-+        "camera_record_service.cpp",
-     ],
-     defaults: [
-         "latest_android_media_audio_common_types_cpp_shared",
-@@ -150,6 +156,7 @@ cc_library {
-         "libmediametrics",
-         "libmediautils",
-         "libnblog",
-+        "libpowermanager",
-         "libprocessgroup",
-         "libshmemcompat",
-         "libutils",
-@@ -170,6 +177,8 @@ cc_library {
+@@ -126,6 +129,8 @@ cc_defaults {
  
      include_dirs: [
          "frameworks/av/media/libnbaio/include_mono/",
@@ -120,8 +102,43 @@ index fa78ae206d..c5d55818e4 100644
      ],
      local_include_dirs: [
          "aidl",
+@@ -159,6 +164,11 @@ cc_library {
+         "IAudioFlinger.cpp",
+         "MmapStreamInterface.cpp",
+         "PlayerBase.cpp",
++        // Halium: the AudioFlinger-less recording path. It lives here, next to
++        // AudioSystem.cpp and AudioTrackShared.cpp, which it uses and is used by.
++        "record_thread.cpp",
++        "record_track.cpp",
++        "camera_record_service.cpp",
+     ],
+ 
+     shared_libs: [
+@@ -167,6 +177,12 @@ cc_library {
+         "audiopolicy-types-aidl-cpp",
+         "capture_state_listener-aidl-cpp",
+         "libaudiopolicy",
++        "libpowermanager",
++    ],
++    cflags: [
++        "-Wno-error=unused-variable",
++        "-Wno-error=unused-parameter",
++        "-Wno-error=unused-private-field",
+     ],
+     export_shared_lib_headers: [
+         "audioflinger-aidl-cpp",
+@@ -231,6 +247,9 @@ cc_library {
+         "-Wall",
+         "-Werror",
+         "-Wno-error=deprecated-declarations",
++        "-Wno-error=unused-variable",
++        "-Wno-error=unused-parameter",
++        "-Wno-error=unused-private-field",
+         "-Wthread-safety",
+     ],
+     sanitize: {
 diff --git a/media/libaudioclient/AudioRecord.cpp b/media/libaudioclient/AudioRecord.cpp
-index af390c1ba4..6bcf42e093 100644
+index 5c9d752..9d70cd7 100644
 --- a/media/libaudioclient/AudioRecord.cpp
 +++ b/media/libaudioclient/AudioRecord.cpp
 @@ -16,7 +16,7 @@
@@ -230,17 +247,18 @@ index af390c1ba4..6bcf42e093 100644
      ALOG_ASSERT(output.audioRecord != 0);
  
 diff --git a/media/libaudioclient/AudioSystem.cpp b/media/libaudioclient/AudioSystem.cpp
-index 7e59d9e607..ca82eb266c 100644
+index 472440c..71b31fd 100644
 --- a/media/libaudioclient/AudioSystem.cpp
 +++ b/media/libaudioclient/AudioSystem.cpp
-@@ -26,14 +26,17 @@
+@@ -26,6 +26,7 @@
+ #include <binder/IPCThreadState.h>
  #include <binder/IServiceManager.h>
  #include <binder/ProcessState.h>
- #include <binder/IPCThreadState.h>
 +#include <cutils/bitops.h>
  #include <cutils/properties.h>
+ #include <math.h>
  #include <media/AidlConversion.h>
- #include <media/AudioResamplerPublic.h>
+@@ -33,8 +34,10 @@
  #include <media/AudioSystem.h>
  #include <media/IAudioFlinger.h>
  #include <media/PolicyAidlConversion.h>
@@ -248,10 +266,10 @@ index 7e59d9e607..ca82eb266c 100644
  #include <media/TypeConverter.h>
  #include <mediautils/ServiceSingleton.h>
 +#include "cutils/atomic.h"
- #include <math.h>
  #include <private/android_filesystem_config.h>
  
-@@ -77,6 +80,7 @@ std::set<audio_error_callback> AudioSystem::gAudioErrorCallbacks;
+ #include <android/media/AudioMixerAttributesInternal.h>
+@@ -80,6 +83,7 @@ std::set<audio_error_callback> AudioSystem::gAudioErrorCallbacks;
  
  std::mutex AudioSystem::gSoundTriggerMutex;
  sp<CaptureStateListenerImpl> AudioSystem::gSoundTriggerCaptureStateListener;
@@ -259,7 +277,7 @@ index 7e59d9e607..ca82eb266c 100644
  
  // ----------------------------
  
-@@ -314,6 +318,26 @@ sp<IAudioFlinger> AudioSystem::get_audio_flinger() {
+@@ -317,6 +321,26 @@ sp<IAudioFlinger> AudioSystem::get_audio_flinger() {
      return AudioFlingerServiceTraits::getService();
  }
  
@@ -286,7 +304,7 @@ index 7e59d9e607..ca82eb266c 100644
  sp<AudioSystem::AudioFlingerClient> AudioSystem::getAudioFlingerClient() {
      return AudioFlingerServiceTraits::getClient();
  }
-@@ -343,7 +367,7 @@ sp<AudioIoDescriptor> AudioSystem::getIoDescriptor(audio_io_handle_t ioHandle) {
+@@ -346,7 +370,7 @@ sp<AudioIoDescriptor> AudioSystem::getIoDescriptor(audio_io_handle_t ioHandle) {
  // FIXME Declare in binder opcode order, similarly to IAudioFlinger.h and IAudioFlinger.cpp
  
  status_t AudioSystem::muteMicrophone(bool state) {
@@ -295,7 +313,7 @@ index 7e59d9e607..ca82eb266c 100644
      if (af == nullptr) return AudioFlingerServiceTraits::getError();
      return af->setMicMute(state);
  }
-@@ -580,13 +604,71 @@ status_t AudioSystem::getLatency(audio_io_handle_t output,
+@@ -583,13 +607,71 @@ status_t AudioSystem::getLatency(audio_io_handle_t output,
      return NO_ERROR;
  }
  
@@ -369,7 +387,7 @@ index 7e59d9e607..ca82eb266c 100644
  }
  
  status_t AudioSystem::setVoiceVolume(float value) {
-@@ -613,11 +695,17 @@ uint32_t AudioSystem::getInputFramesLost(audio_io_handle_t ioHandle) {
+@@ -616,11 +698,17 @@ uint32_t AudioSystem::getInputFramesLost(audio_io_handle_t ioHandle) {
      return result;
  }
  
@@ -388,10 +406,10 @@ index 7e59d9e607..ca82eb266c 100644
  
  void AudioSystem::acquireAudioSessionId(audio_session_t audioSession, pid_t pid, uid_t uid) {
 diff --git a/media/libaudioclient/AudioTrackShared.cpp b/media/libaudioclient/AudioTrackShared.cpp
-index e614228ac8..7ca19c723d 100644
+index d5d198a..a113663 100644
 --- a/media/libaudioclient/AudioTrackShared.cpp
 +++ b/media/libaudioclient/AudioTrackShared.cpp
-@@ -433,6 +433,21 @@ void ClientProxy::interrupt()
+@@ -452,6 +452,21 @@ void ClientProxy::interrupt()
      }
  }
  
@@ -415,7 +433,7 @@ index e614228ac8..7ca19c723d 100644
  {
 diff --git a/media/libaudioclient/camera_record_service.cpp b/media/libaudioclient/camera_record_service.cpp
 new file mode 100644
-index 0000000000..10fbb62969
+index 0000000..10fbb62
 --- /dev/null
 +++ b/media/libaudioclient/camera_record_service.cpp
 @@ -0,0 +1,294 @@
@@ -714,10 +732,10 @@ index 0000000000..10fbb62969
 +
 +} // namespace android
 diff --git a/media/libaudioclient/include/media/AudioSystem.h b/media/libaudioclient/include/media/AudioSystem.h
-index a7c7a39265..b4644a91f7 100644
+index 4d8fe62..4f44367 100644
 --- a/media/libaudioclient/include/media/AudioSystem.h
 +++ b/media/libaudioclient/include/media/AudioSystem.h
-@@ -90,6 +90,7 @@ typedef void (*vol_range_init_req_callback)();
+@@ -91,6 +91,7 @@ typedef void (*vol_range_init_req_callback)();
  
  class CaptureStateListenerImpl;
  class IAudioFlinger;
@@ -725,7 +743,7 @@ index a7c7a39265..b4644a91f7 100644
  class String8;
  
  namespace media {
-@@ -191,6 +192,9 @@ public:
+@@ -192,6 +193,9 @@ public:
      // helper function to obtain AudioFlinger service handle
      static sp<IAudioFlinger> get_audio_flinger();
  
@@ -735,7 +753,7 @@ index a7c7a39265..b4644a91f7 100644
      // function to disable creation of thread pool (Used for testing).
      // This should be called before get_audio_flinger() or get_audio_policy_service().
      static void disableThreadPool();
-@@ -996,6 +1000,11 @@ public:
+@@ -1027,6 +1031,11 @@ public:
      [[clang::no_destroy]] static std::mutex gSoundTriggerMutex;
      [[clang::no_destroy]] static sp<CaptureStateListenerImpl> gSoundTriggerCaptureStateListener
              GUARDED_BY(gSoundTriggerMutex);
@@ -749,7 +767,7 @@ index a7c7a39265..b4644a91f7 100644
  }  // namespace android
 diff --git a/media/libaudioclient/include/media/camera_record_service.h b/media/libaudioclient/include/media/camera_record_service.h
 new file mode 100644
-index 0000000000..8a4e7f5858
+index 0000000..8a4e7f5
 --- /dev/null
 +++ b/media/libaudioclient/include/media/camera_record_service.h
 @@ -0,0 +1,129 @@
@@ -884,7 +902,7 @@ index 0000000000..8a4e7f5858
 + #endif // CAMERA_RECORD_SERVICE_H
 diff --git a/media/libaudioclient/include/media/record_thread.h b/media/libaudioclient/include/media/record_thread.h
 new file mode 100644
-index 0000000000..bcfd406536
+index 0000000..bcfd406
 --- /dev/null
 +++ b/media/libaudioclient/include/media/record_thread.h
 @@ -0,0 +1,212 @@
@@ -1102,7 +1120,7 @@ index 0000000000..bcfd406536
 +#endif // RECORD_THREAD_H
 diff --git a/media/libaudioclient/include/media/record_track.h b/media/libaudioclient/include/media/record_track.h
 new file mode 100644
-index 0000000000..6d1c47c36b
+index 0000000..6d1c47c
 --- /dev/null
 +++ b/media/libaudioclient/include/media/record_track.h
 @@ -0,0 +1,177 @@
@@ -1285,7 +1303,7 @@ index 0000000000..6d1c47c36b
 +#endif // RECORD_TRACK_H
 diff --git a/media/libaudioclient/record_thread.cpp b/media/libaudioclient/record_thread.cpp
 new file mode 100644
-index 0000000000..609e4af588
+index 0000000..609e4af
 --- /dev/null
 +++ b/media/libaudioclient/record_thread.cpp
 @@ -0,0 +1,605 @@
@@ -1896,7 +1914,7 @@ index 0000000000..609e4af588
 +} // namespace android
 diff --git a/media/libaudioclient/record_track.cpp b/media/libaudioclient/record_track.cpp
 new file mode 100644
-index 0000000000..b65d7f756f
+index 0000000..b65d7f7
 --- /dev/null
 +++ b/media/libaudioclient/record_track.cpp
 @@ -0,0 +1,305 @@
@@ -2206,7 +2224,7 @@ index 0000000000..b65d7f756f
 +
 +} // namespace android
 diff --git a/media/libmedia/IMediaRecorderClient.cpp b/media/libmedia/IMediaRecorderClient.cpp
-index a76f934df7..3e9f418b1d 100644
+index a76f934..3e9f418 100644
 --- a/media/libmedia/IMediaRecorderClient.cpp
 +++ b/media/libmedia/IMediaRecorderClient.cpp
 @@ -25,6 +25,7 @@ namespace android {
@@ -2244,7 +2262,7 @@ index a76f934df7..3e9f418b1d 100644
              return BBinder::onTransact(code, data, reply, flags);
      }
 diff --git a/media/libmedia/include/media/IMediaRecorderClient.h b/media/libmedia/include/media/IMediaRecorderClient.h
-index e7d0229576..c54f516b0d 100644
+index e7d0229..c54f516 100644
 --- a/media/libmedia/include/media/IMediaRecorderClient.h
 +++ b/media/libmedia/include/media/IMediaRecorderClient.h
 @@ -29,6 +29,7 @@ public:
@@ -2256,7 +2274,7 @@ index e7d0229576..c54f516b0d 100644
  
  // ----------------------------------------------------------------------------
 diff --git a/media/libmedia/include/media/mediarecorder.h b/media/libmedia/include/media/mediarecorder.h
-index fbdc05bf09..39bef2de3d 100644
+index fbdc05b..39bef2d 100644
 --- a/media/libmedia/include/media/mediarecorder.h
 +++ b/media/libmedia/include/media/mediarecorder.h
 @@ -278,6 +278,7 @@ public:
@@ -2268,10 +2286,10 @@ index fbdc05bf09..39bef2de3d 100644
  private:
      void                    doCleanUp();
 diff --git a/media/libmediaplayerservice/StagefrightRecorder.cpp b/media/libmediaplayerservice/StagefrightRecorder.cpp
-index 2aba3261e7..e9160f968f 100644
+index ca8eaf0..b0447eb 100644
 --- a/media/libmediaplayerservice/StagefrightRecorder.cpp
 +++ b/media/libmediaplayerservice/StagefrightRecorder.cpp
-@@ -111,17 +111,8 @@ static const char *kRecorderPaused = "android.media.mediarecorder.pausedMs";
+@@ -112,17 +112,8 @@ static const char *kRecorderPaused = "android.media.mediarecorder.pausedMs";
  static const char *kRecorderNumPauses = "android.media.mediarecorder.NPauses";
  
  
@@ -2291,7 +2309,7 @@ index 2aba3261e7..e9160f968f 100644
  }
  
  
-@@ -258,6 +249,21 @@ sp<MediaSurfaceType> StagefrightRecorder::querySurfaceMediaSource() const {
+@@ -259,6 +250,21 @@ sp<MediaSurfaceType> StagefrightRecorder::querySurfaceMediaSource() const {
      return mSurface;
  }
  
@@ -2313,7 +2331,7 @@ index 2aba3261e7..e9160f968f 100644
  status_t StagefrightRecorder::setAudioSource(audio_source_t as) {
      ALOGV("setAudioSource: %d", as);
  
-@@ -1169,6 +1175,7 @@ status_t StagefrightRecorder::setParameters(const String8 &params) {
+@@ -1191,6 +1197,7 @@ status_t StagefrightRecorder::setParameters(const String8 &params) {
  }
  
  status_t StagefrightRecorder::setListener(const sp<IMediaRecorderClient> &listener) {
@@ -2321,7 +2339,7 @@ index 2aba3261e7..e9160f968f 100644
      mListener = listener;
  
      return OK;
-@@ -1402,6 +1409,14 @@ sp<MediaCodecSource> StagefrightRecorder::createAudioSource() {
+@@ -1424,6 +1431,14 @@ sp<MediaCodecSource> StagefrightRecorder::createAudioSource() {
          return NULL;
      }
  
@@ -2336,7 +2354,7 @@ index 2aba3261e7..e9160f968f 100644
      sp<AMessage> format = new AMessage;
      switch (mAudioEncoder) {
          case AUDIO_ENCODER_AMR_NB:
-@@ -2307,6 +2322,7 @@ void StagefrightRecorder::setupMPEG4orWEBMMetaData(sp<MetaData> *meta) {
+@@ -2332,6 +2347,7 @@ void StagefrightRecorder::setupMPEG4orWEBMMetaData(sp<MetaData> *meta) {
              (*meta)->setInt64(kKeyTrackTimeStatus, mTrackEveryTimeDurationUs);
          }
          if (mRotationDegrees != 0) {
@@ -2345,7 +2363,7 @@ index 2aba3261e7..e9160f968f 100644
          }
      }
 diff --git a/media/libmediaplayerservice/StagefrightRecorder.h b/media/libmediaplayerservice/StagefrightRecorder.h
-index ee5a1d530b..6044278f48 100644
+index 3832fe7..52e1bde 100644
 --- a/media/libmediaplayerservice/StagefrightRecorder.h
 +++ b/media/libmediaplayerservice/StagefrightRecorder.h
 @@ -89,6 +89,7 @@ struct StagefrightRecorder : public MediaRecorderBase {
@@ -2356,7 +2374,7 @@ index ee5a1d530b..6044278f48 100644
  
  private:
  
-@@ -186,6 +187,7 @@ private:
+@@ -187,6 +188,7 @@ private:
      // frame buffers will be queued and dequeued
      sp<MediaSurfaceType> mSurface;
      sp<ALooper> mLooper;
@@ -2365,7 +2383,7 @@ index ee5a1d530b..6044278f48 100644
      audio_port_handle_t mSelectedDeviceId;
      bool mDeviceCallbackEnabled;
 diff --git a/media/libstagefright/AudioSource.cpp b/media/libstagefright/AudioSource.cpp
-index f658d846c4..6e3651e8d1 100644
+index f658d84..6e3651e 100644
 --- a/media/libstagefright/AudioSource.cpp
 +++ b/media/libstagefright/AudioSource.cpp
 @@ -32,6 +32,8 @@
@@ -2429,7 +2447,7 @@ index f658d846c4..6e3651e8d1 100644
      Mutex::Autolock autoLock(mLock);
      if (mInitCheck != OK) {
 diff --git a/media/libstagefright/MPEG4Writer.cpp b/media/libstagefright/MPEG4Writer.cpp
-index 2dac9e95a3..137cf6c64e 100644
+index a8ac7ea..283f913 100644
 --- a/media/libstagefright/MPEG4Writer.cpp
 +++ b/media/libstagefright/MPEG4Writer.cpp
 @@ -14,7 +14,7 @@
@@ -2441,7 +2459,7 @@ index 2dac9e95a3..137cf6c64e 100644
  #define LOG_TAG "MPEG4Writer"
  
  #include <algorithm>
-@@ -5045,6 +5045,7 @@ void MPEG4Writer::Track::writeTkhdBox(uint32_t now) {
+@@ -5076,6 +5076,7 @@ void MPEG4Writer::Track::writeTkhdBox(uint32_t now) {
      mOwner->writeInt16(mIsAudio ? 0x100 : 0);  // volume
      mOwner->writeInt16(0);             // reserved
  
@@ -2450,7 +2468,7 @@ index 2dac9e95a3..137cf6c64e 100644
  
      if (!mIsVideo) {
 diff --git a/media/libstagefright/include/media/stagefright/AudioSource.h b/media/libstagefright/include/media/stagefright/AudioSource.h
-index 51f6ac45cc..34ffbad075 100644
+index 51f6ac4..34ffbad 100644
 --- a/media/libstagefright/include/media/stagefright/AudioSource.h
 +++ b/media/libstagefright/include/media/stagefright/AudioSource.h
 @@ -33,6 +33,7 @@ namespace android {

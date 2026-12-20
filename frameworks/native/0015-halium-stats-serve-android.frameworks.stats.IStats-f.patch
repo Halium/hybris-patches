@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 20 Dec 2026 10:17:51 +0100
+Subject: [PATCH] (halium) stats: serve android.frameworks.stats.IStats from a
+ process of its own
+
+On Android system_server registers IStats/default. A Halium container
+has no system_server, so a vendor HAL that reports metrics waits in
+libbinder for the service: the Pixel 6a's fingerprint HAL never got to
+register. Taking the declaration out of the manifest instead makes the
+Pixel 9a's NNAPI HAL abort in a loop.
+
+halium-stats-service registers the same StatsHal that system_server
+would, from libstatshidl.
+
+Change-Id: I620083e38c724eacdb66fae07770e4009c93a4c9
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ services/stats/Android.bp               | 21 ++++++++++++
+ services/stats/halium-stats-service.rc  |  4 +++
+ services/stats/halium_stats_service.cpp | 45 +++++++++++++++++++++++++
+ 3 files changed, 70 insertions(+)
+ create mode 100644 services/stats/halium-stats-service.rc
+ create mode 100644 services/stats/halium_stats_service.cpp
+
+diff --git a/services/stats/Android.bp b/services/stats/Android.bp
+index 3e13d2e..98b37f1 100644
+--- a/services/stats/Android.bp
++++ b/services/stats/Android.bp
+@@ -42,3 +42,24 @@ cc_library_shared {
+         "android.frameworks.stats-service.xml",
+     ],
+ }
++
++// Halium: on Android system_server registers IStats/default; without it every
++// vendor HAL that reports metrics waits in libbinder for the service (the
++// Pixel 6a's fingerprint HAL never registers), or aborts when it is not
++// declared at all (the Pixel 9a's NNAPI HAL). This serves the same StatsHal
++// from a process of its own.
++cc_binary {
++    name: "halium-stats-service",
++    srcs: ["halium_stats_service.cpp"],
++    cflags: [
++        "-Wall",
++        "-Werror",
++    ],
++    shared_libs: [
++        "android.frameworks.stats-V2-ndk",
++        "libbinder_ndk",
++        "liblog",
++        "libstatshidl",
++    ],
++    init_rc: ["halium-stats-service.rc"],
++}
+diff --git a/services/stats/halium-stats-service.rc b/services/stats/halium-stats-service.rc
+new file mode 100644
+index 0000000..5fbaba5
+--- /dev/null
++++ b/services/stats/halium-stats-service.rc
+@@ -0,0 +1,4 @@
++service halium-stats /system/bin/halium-stats-service
++    class core
++    user system
++    group system
+diff --git a/services/stats/halium_stats_service.cpp b/services/stats/halium_stats_service.cpp
+new file mode 100644
+index 0000000..fc48bf4
+--- /dev/null
++++ b/services/stats/halium_stats_service.cpp
+@@ -0,0 +1,45 @@
++/*
++ * Copyright (C) 2026 The Halium Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#define LOG_TAG "halium-stats-service"
++
++#include <string>
++
++#include <android/binder_manager.h>
++#include <android/binder_process.h>
++#include <log/log.h>
++#include <stats/StatsAidl.h>
++
++// What startStatsAidlService() in com_android_server_SystemServer.cpp does
++// inside system_server, which Halium does not run.
++int main() {
++    using aidl::android::frameworks::stats::IStats;
++    using aidl::android::frameworks::stats::StatsHal;
++
++    ABinderProcess_setThreadPoolMaxThreadCount(2);
++
++    std::shared_ptr<StatsHal> service = ndk::SharedRefBase::make<StatsHal>();
++    const std::string instance = std::string() + IStats::descriptor + "/default";
++    const binder_exception_t err =
++            AServiceManager_addService(service->asBinder().get(), instance.c_str());
++    if (err != EX_NONE) {
++        ALOGE("Cannot register %s: %d", instance.c_str(), err);
++        return 1;
++    }
++
++    ABinderProcess_joinThreadPool();
++    return 1;  // joinThreadPool does not return
++}

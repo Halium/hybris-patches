@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 20 Dec 2026 10:17:51 +0100
+Subject: [PATCH] (halium) ueventd: read the vendor's rules from their old
+ places too
+
+Android 17 reads /system/etc/ueventd.rc and nothing else; the places
+used before Android 13 (/vendor/ueventd.rc, /odm/ueventd.rc and
+/ueventd.<hardware>.rc) are gone from it. The vendors of older devices
+still ship their rules there, and without them the device nodes stay
+0600 root: gralloc, for one, cannot open /dev/ion. Read each of the old
+files when it is there.
+
+Change-Id: I01029470fe49c6123dc37d35e754045dfb6c0ef9
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ init/ueventd.cpp | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/init/ueventd.cpp b/init/ueventd.cpp
+index 28419d9..561578b 100644
+--- a/init/ueventd.cpp
++++ b/init/ueventd.cpp
+@@ -129,7 +129,20 @@ static UeventdConfiguration GetConfiguration() {
+         return ParseConfig({"/system/etc/ueventd.rc", "/vendor/etc/ueventd.rc"});
+     }
+ 
+-    return ParseConfig({"/system/etc/ueventd.rc"});
++    // Halium: Android 17 stopped reading the pre-Android 13 locations, but the
++    // vendors of older devices still ship them. Without their rules the device
++    // nodes stay root-only (0600) and e.g. gralloc cannot open /dev/ion.
++    std::vector<std::string> configs{"/system/etc/ueventd.rc"};
++    auto hardware = android::base::GetProperty("ro.hardware", "");
++    for (const std::string& legacy :
++         {std::string("/vendor/ueventd.rc"), std::string("/odm/ueventd.rc"),
++          "/ueventd." + hardware + ".rc"}) {
++        if (access(legacy.c_str(), F_OK) == 0) {
++            configs.push_back(legacy);
++        }
++    }
++
++    return ParseConfig(configs);
+ }
+ 
+ void main_loop(const UeventListener& uevent_listener,

@@ -20,7 +20,7 @@ Change-Id: I1ecbdd5a807c310cb6e0f8ef0a9e1dfaa2a86ec2
  1 file changed, 20 deletions(-)
 
 diff --git a/media/libaudioclient/AudioRecord.cpp b/media/libaudioclient/AudioRecord.cpp
-index 211a96cc1a..ba25d3ba45 100644
+index 248f3f9..53dc0c3 100644
 --- a/media/libaudioclient/AudioRecord.cpp
 +++ b/media/libaudioclient/AudioRecord.cpp
 @@ -1328,26 +1328,6 @@ nsecs_t AudioRecord::processAudioBuffer()

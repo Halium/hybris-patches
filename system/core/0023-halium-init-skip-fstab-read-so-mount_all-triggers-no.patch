@@ -16,10 +16,10 @@ Change-Id: I98098ee143c82537fbb52887954eaba3d44f7f72
  1 file changed, 3 insertions(+), 12 deletions(-)
 
 diff --git a/init/builtins.cpp b/init/builtins.cpp
-index 6ebccab8f..f1c1deae8 100644
+index c1ab882..2239970 100644
 --- a/init/builtins.cpp
 +++ b/init/builtins.cpp
-@@ -637,18 +637,9 @@ static Result<void> do_mount_all(const BuiltinArguments& args) {
+@@ -635,18 +635,9 @@ static Result<void> do_mount_all(const BuiltinArguments& args) {
      std::string prop_name = "ro.boottime.init.mount_all."s + prop_post_fix;
      android::base::Timer t;
  

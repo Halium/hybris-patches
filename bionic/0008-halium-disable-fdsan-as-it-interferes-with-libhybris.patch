@@ -11,7 +11,7 @@ Change-Id: If018e4b6bf09c72f1216f4945d6246831997e683
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/libc/bionic/fdsan.cpp b/libc/bionic/fdsan.cpp
-index 382696cb3..88caf57c8 100644
+index 382696c..88caf57 100644
 --- a/libc/bionic/fdsan.cpp
 +++ b/libc/bionic/fdsan.cpp
 @@ -126,7 +126,9 @@ static FdEntry* GetFdEntry(int fd) {

@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Thu, 8 Oct 2026 19:46:42 +0200
+Subject: [PATCH] (halium) let sphal link libbinder and libui for a VNDK 28 or
+ 30 vendor
+
+A pre-Treble Android 9 or 11 vendor can have a same-process HAL that links
+VNDK-core libraries, out of reach of the sphal namespace. The HP TouchPad's
+gralloc.msm8660.so (VNDK 28) and the Galaxy A3 (2015)'s gralloc.msm8916.so
+(VNDK 30) need libbinder.so and libui.so through libqdutils.so: the mapper
+then cannot load gralloc in media.swcodec, which aborts ("gralloc-mapper is
+missing"), and everything waiting for the Codec2 store (libdroidmedia,
+gst-droid, the compositor) waits for ever. Let sphal link them from the VNDK
+APEX for those two VNDK versions.
+
+Change-Id: Ic213e855fe259035057da89fe67725773c82e47c
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+---
+ generator/variableloader.cc | 21 ++++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/generator/variableloader.cc b/generator/variableloader.cc
+index e8cbbd1..1ca9503 100644
+--- a/generator/variableloader.cc
++++ b/generator/variableloader.cc
+@@ -92,9 +92,24 @@ void LoadVndkLibraryListVariables(const std::string& root,
+   const std::string sanitizer_library_path =
+       root + "/system/etc/sanitizer.libraries.txt";
+ 
+-  Variables::AddValue("VNDK_SAMEPROCESS_LIBRARIES_" + partition,
+-                      GetPublicLibrariesString(vndksp_libraries_path,
+-                                               vndkprivate_libraries_path));
++  std::string vndksp_libraries = GetPublicLibrariesString(vndksp_libraries_path,
++                                                          vndkprivate_libraries_path);
++  // Halium: a pre-Treble Android 9 or 11 vendor (VNDK 28 or 30) can have a same-process HAL that
++  // links VNDK-core libraries, out of reach of the sphal namespace. The HP TouchPad's
++  // gralloc.msm8660.so (VNDK 28) and the Galaxy A3 (2015)'s gralloc.msm8916.so (VNDK 30) need
++  // libbinder.so and libui.so through libqdutils.so: the mapper then cannot load gralloc in
++  // media.swcodec, which aborts ("gralloc-mapper is missing"), and everything waiting for the
++  // Codec2 store (libdroidmedia, gst-droid, the compositor) waits for ever. Let sphal link them from
++  // the VNDK APEX.
++  if (partition == "VENDOR" && (vndk_version == "28" || vndk_version == "30")) {
++    for (const char* lib : {"libbinder.so", "libui.so"}) {
++      if (::access((vndk_path + "/lib/" + lib).c_str(), F_OK) == 0) {
++        if (!vndksp_libraries.empty()) vndksp_libraries += ":";
++        vndksp_libraries += lib;
++      }
++    }
++  }
++  Variables::AddValue("VNDK_SAMEPROCESS_LIBRARIES_" + partition, vndksp_libraries);
+ 
+   Variables::AddValue("VNDK_CORE_LIBRARIES_" + partition,
+                       GetPublicLibrariesString(vndkcore_libraries_path,
