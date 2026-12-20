@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 20 Dec 2026 10:29:08 +0100
+Subject: [PATCH] (halium) build_image: keep 512 spare inodes in a right-sized
+ ext image
+
+A system image built to its minimal size gets 0.2% spare inodes, at
+least one: an image with next to no free inodes. Files put into it after
+the build, as a device port does with debugfs for a file the generic
+image cannot carry, then fail with "Could not allocate inode" and are
+left out without an error.
+
+Keep at least 512. That is a few hundred KB of inode table in an image
+of several hundred MB.
+
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ tools/releasetools/build_image.py | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/tools/releasetools/build_image.py b/tools/releasetools/build_image.py
+index 736d355..476698c 100755
+--- a/tools/releasetools/build_image.py
++++ b/tools/releasetools/build_image.py
+@@ -612,7 +612,15 @@ def BuildImage(in_dir, prop_dict, out_file, target_out=None):
+         inodes -= int(fs_dict.get("Free inodes", "0"))
+         # add .2% margin or 1 inode, whichever is greater
+         spare_inodes = inodes * 2 // 1000
+-        min_spare_inodes = 1
++        # LuneOS/Halium: these GSI images are patched after the build with
++        # device-specific files (e.g. tissot's /system/etc/camera chromatix
++        # XMLs) via debugfs. The stock .2%/1-inode slack leaves an image with
++        # essentially no free inodes, so those post-build writes fail silently
++        # with "Could not allocate inode" and the file is dropped. Keep at least
++        # 512 free inodes so every device that injects into a dynamically-sized
++        # ext image has room. ~512 inodes is a few hundred KB of inode table,
++        # negligible against a multi-hundred-MB system/vendor image.
++        min_spare_inodes = 512
+         if spare_inodes < min_spare_inodes:
+           spare_inodes = min_spare_inodes
+         inodes += spare_inodes
