@@ -16,10 +16,10 @@ Change-Id: Iedc1b3b97e22e615e1480505bfb5e294aa08b263
  1 file changed, 3 insertions(+)
 
 diff --git a/core/Makefile b/core/Makefile
-index 30dee4f7e2..5cab43fbe3 100644
+index 65c45cb..d5bae34 100644
 --- a/core/Makefile
 +++ b/core/Makefile
-@@ -2805,6 +2805,9 @@ $(recovery_ramdisk): $(recovery_uncompressed_ramdisk) $(COMPRESSION_COMMAND_DEPS
+@@ -2789,6 +2789,9 @@ $(recovery_ramdisk): $(recovery_uncompressed_ramdisk) $(COMPRESSION_COMMAND_DEPS
  	@echo ----- Making compressed recovery ramdisk ------
  	$(COMPRESSION_COMMAND) < $(recovery_uncompressed_ramdisk) > $@
  

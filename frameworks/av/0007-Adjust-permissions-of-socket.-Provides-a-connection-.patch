@@ -3,6 +3,9 @@ From: =?UTF-8?q?Thomas=20Vo=C3=9F?= <thomas.voss.bochum@gmail.com>
 Date: Wed, 30 Jul 2014 23:08:00 +0200
 Subject: [PATCH] Adjust permissions of socket. Provides a connection to a
  per-user remote trust-store implementation via a unix domain socket.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
 Adjusts the connect behavior to reject a connection by an app if the application has not been trusted by the user.
 
@@ -15,7 +18,7 @@ Signed-off-by: Thomas Voß <thomas.voss@canonical.com>
  1 file changed, 252 insertions(+), 1 deletion(-)
 
 diff --git a/services/camera/libcameraservice/CameraService.cpp b/services/camera/libcameraservice/CameraService.cpp
-index 64ba1d8626..38e52053c7 100644
+index 55f8c1b..ee8f4e0 100644
 --- a/services/camera/libcameraservice/CameraService.cpp
 +++ b/services/camera/libcameraservice/CameraService.cpp
 @@ -21,7 +21,9 @@
@@ -290,7 +293,7 @@ index 64ba1d8626..38e52053c7 100644
  namespace android {
  
  using namespace camera3;
-@@ -1848,6 +2089,16 @@ Status CameraService::validateClientPermissionsLocked(
+@@ -1887,6 +2128,16 @@ Status CameraService::validateClientPermissionsLocked(
                  clientName.c_str(), clientPid, clientUid, cameraId.c_str());
      }
  

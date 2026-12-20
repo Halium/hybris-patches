@@ -13,7 +13,7 @@ Change-Id: I19ae5fc55620e8a66fa5e47c08cdb229a65f59ea
  2 files changed, 9 insertions(+), 6 deletions(-)
 
 diff --git a/rootdir/init.boringssl.zygote64.rc b/rootdir/init.boringssl.zygote64.rc
-index 3f49fea8b0..d9f5438251 100644
+index 3f49fea..d9f5438 100644
 --- a/rootdir/init.boringssl.zygote64.rc
 +++ b/rootdir/init.boringssl.zygote64.rc
 @@ -1,4 +1,6 @@
@@ -26,7 +26,7 @@ index 3f49fea8b0..d9f5438251 100644
 +#on property:apexd.status=ready && property:ro.product.cpu.abilist64=*
 +#    exec_start boringssl_self_test_apex64
 diff --git a/rootdir/init.boringssl.zygote64_32.rc b/rootdir/init.boringssl.zygote64_32.rc
-index c0be42dbb0..8dbba24fc3 100644
+index c0be42d..8dbba24 100644
 --- a/rootdir/init.boringssl.zygote64_32.rc
 +++ b/rootdir/init.boringssl.zygote64_32.rc
 @@ -2,7 +2,8 @@ on init && property:ro.product.cpu.abilist32=*

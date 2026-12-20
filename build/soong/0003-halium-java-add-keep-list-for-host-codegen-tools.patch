@@ -17,7 +17,7 @@ Change-Id: I390fd630b604e03336d737c6dee6e174657142d1
 
 diff --git a/halium_kept_java_modules.list b/halium_kept_java_modules.list
 new file mode 100644
-index 000000000..6083f577c
+index 0000000..6083f57
 --- /dev/null
 +++ b/halium_kept_java_modules.list
 @@ -0,0 +1,19 @@
@@ -41,7 +41,7 @@ index 000000000..6083f577c
 +bouncycastle-bcpkix-unbundled
 +conscrypt-unbundled
 diff --git a/java/halium_noop.go b/java/halium_noop.go
-index 15d962428..689099bb8 100644
+index 15d9624..689099b 100644
 --- a/java/halium_noop.go
 +++ b/java/halium_noop.go
 @@ -21,6 +21,12 @@

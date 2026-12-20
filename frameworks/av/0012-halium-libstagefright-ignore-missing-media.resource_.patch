@@ -14,10 +14,10 @@ Change-Id: I84e96dd3f5c5192bd2d52b46038229c9cda16ed8
  1 file changed, 6 insertions(+), 3 deletions(-)
 
 diff --git a/media/libstagefright/MediaCodec.cpp b/media/libstagefright/MediaCodec.cpp
-index 27b02d76ad..f7697637dd 100644
+index 3fd6811..32e7d50 100644
 --- a/media/libstagefright/MediaCodec.cpp
 +++ b/media/libstagefright/MediaCodec.cpp
-@@ -354,7 +354,8 @@ struct ResourceManagerClient : public BnResourceManagerClient {
+@@ -360,7 +360,8 @@ struct ResourceManagerClient : public BnResourceManagerClient {
          sp<MediaCodec> codec = mMediaCodec.promote();
          if (codec == NULL) {
              // Codec is already gone, so remove the resources as well
@@ -27,7 +27,7 @@ index 27b02d76ad..f7697637dd 100644
              std::shared_ptr<IResourceManagerService> service =
                      IResourceManagerService::fromBinder(binder);
              if (service == nullptr) {
-@@ -583,7 +584,8 @@ std::shared_ptr<IResourceManagerService> MediaCodec::ResourceManagerServiceProxy
+@@ -627,7 +628,8 @@ std::shared_ptr<IResourceManagerService> MediaCodec::ResourceManagerServiceProxy
      }
  
      // Get binder interface to resource manager.
@@ -37,8 +37,8 @@ index 27b02d76ad..f7697637dd 100644
      mService = IResourceManagerService::fromBinder(binder);
      if (mService == nullptr) {
          ALOGE("Failed to get ResourceManagerService");
-@@ -1468,7 +1470,8 @@ status_t MediaCodec::getGloballyAvailableResources(std::vector<GlobalResourceInf
-     }
+@@ -1501,7 +1503,8 @@ status_t MediaCodec::getGloballyAvailableResources(std::vector<GlobalResourceInf
+     resources.clear();
  
      // Get binder interface to resource manager.
 -    ::ndk::SpAIBinder binder(AServiceManager_waitForService("media.resource_manager"));

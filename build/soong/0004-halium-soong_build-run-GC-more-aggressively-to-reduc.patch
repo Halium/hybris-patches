@@ -17,7 +17,7 @@ Change-Id: Iebb8aca2e701dc8040bf215f238417ae15f1597f
  2 files changed, 21 insertions(+)
 
 diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
-index 254dd25cc..69d6423ed 100644
+index 335d3d8..52c4262 100644
 --- a/cmd/soong_build/main.go
 +++ b/cmd/soong_build/main.go
 @@ -22,6 +22,7 @@ import (
@@ -28,7 +28,7 @@ index 254dd25cc..69d6423ed 100644
  	"strings"
  	"time"
  
-@@ -308,9 +309,21 @@ func parseAvailableEnv() map[string]string {
+@@ -313,9 +314,21 @@ func parseAvailableEnv() map[string]string {
  	return result
  }
  
@@ -51,10 +51,10 @@ index 254dd25cc..69d6423ed 100644
  		// Go enables memory profile collection automatically if any references
  		// are linked in to the binary.
 diff --git a/ui/build/soong.go b/ui/build/soong.go
-index c9b303c5b..243d7afe0 100644
+index 4521b4a..82fb32c 100644
 --- a/ui/build/soong.go
 +++ b/ui/build/soong.go
-@@ -699,6 +699,14 @@ func runSoong(ctx Context, config Config, enforceNoSoongOutput bool) {
+@@ -753,6 +753,14 @@ func runSoong(ctx Context, config Config, enforceNoSoongOutput bool) {
  			ninjaPath, _ := config.Environment().Get("PATH")
  			ninjaEnv.Set("PATH", ninjaPath)
  

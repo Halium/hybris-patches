@@ -1,7 +1,8 @@
-From 7a1a193c0b255f65ad3f509d63a0bc44ad33fa2f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Herman van Hazendonk <Github.com@herrie.org>
 Date: Tue, 25 Aug 2026 06:18:55 +0200
-Subject: (halium) libc: do not abort when the kernel lacks MADV_WIPEONFORK
+Subject: [PATCH] (halium) libc: do not abort when the kernel lacks
+ MADV_WIPEONFORK
 
 MADV_WIPEONFORK landed in Linux 4.14. Halium runs on stock vendor kernels
 older than that - the Pixel 3a is on 4.9 - where madvise() returns EINVAL.

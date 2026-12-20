@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Wed, 4 Nov 2026 18:26:43 +0100
+Subject: [PATCH] (luneos) let vendor processes load libwvshim.so from the
+ system image
+
+The LuneOS Widevine bridge starts the vendor's Widevine HAL with
+libwvshim.so preloaded by soname (wvlaunch, from
+external/luneos-widevine-bridge). The HAL runs in the vendor namespace,
+which cannot see /system/lib64, so the preload failed. Link
+libwvshim.so from the system namespace into the vendor one, the way
+libselinux_stubs.so already is.
+
+A product without the bridge (the bridge is built 64-bit only) has no
+libwvshim.so, and the link then has nothing to resolve.
+
+Change-Id: Ia74f80c9c65800e2d2713974df23891830556ade
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+---
+ contents/namespace/vendordefault.cc | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/contents/namespace/vendordefault.cc b/contents/namespace/vendordefault.cc
+index 58fd333..6801632 100644
+--- a/contents/namespace/vendordefault.cc
++++ b/contents/namespace/vendordefault.cc
+@@ -66,6 +66,10 @@ Namespace BuildVendorNamespace([[maybe_unused]] const Context& ctx,
+   // Halium: allow loading libselinux_stubs.so from the system image
+   ns.GetLink(ctx.GetSystemNamespaceName()).AddSharedLib("libselinux_stubs.so");
+ 
++  // LuneOS: the Widevine bridge preloads libwvshim.so into the vendor's
++  // Widevine HAL (see luneos-widevine-bridge's android/wvshim.c)
++  ns.GetLink(ctx.GetSystemNamespaceName()).AddSharedLib("libwvshim.so");
++
+   ns.AddRequires(ctx.GetVendorRequireLibs());
+   ns.AddProvides(ctx.GetVendorProvideLibs());
+   return ns;

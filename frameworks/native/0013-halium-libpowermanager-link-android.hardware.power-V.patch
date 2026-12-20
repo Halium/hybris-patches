@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 17:51:51 +0100
+Subject: [PATCH] (halium) libpowermanager: link android.hardware.power-V7-ndk
+
+Android 17 froze version 7 of the power HAL, and android.os.hintmanager_aidl,
+which libpowermanager links whole, uses it. With V6 still named here soong
+refuses the module for depending on two versions of one aidl_interface.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I52a31986598e50c353f444fb60a5987968fd9dde
+---
+ services/powermanager/Android.bp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/services/powermanager/Android.bp b/services/powermanager/Android.bp
+index e1ab093..905787c 100644
+--- a/services/powermanager/Android.bp
++++ b/services/powermanager/Android.bp
+@@ -47,7 +47,7 @@ cc_library_shared {
+         "android.hardware.power@1.3",
+         "android.hardware.common-V2-ndk",
+         "android.hardware.common.fmq-V1-ndk",
+-        "android.hardware.power-V6-ndk",
++        "android.hardware.power-V7-ndk",
+     ],
+ 
+     export_static_lib_headers: [
+@@ -55,7 +55,7 @@ cc_library_shared {
+         "android.hardware.power@1.1",
+         "android.hardware.power@1.2",
+         "android.hardware.power@1.3",
+-        "android.hardware.power-V6-ndk",
++        "android.hardware.power-V7-ndk",
+     ],
+ 
+     whole_static_libs: [

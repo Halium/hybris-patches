@@ -5,11 +5,11 @@ Subject: [PATCH] (halium) ueventd: restore /dev/.coldboot_done creation
 
 Change-Id: Ib117d2eab23cc7407a638320385930458cc008c9
 ---
- init/coldboot.cpp | 8 ++++++++
- 1 file changed, 8 insertions(+)
+ init/coldboot.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
 
 diff --git a/init/coldboot.cpp b/init/coldboot.cpp
-index 91bee9d322..eb2e1106b5 100644
+index f9d6113..add5e74 100644
 --- a/init/coldboot.cpp
 +++ b/init/coldboot.cpp
 @@ -24,10 +24,14 @@
@@ -27,11 +27,10 @@ index 91bee9d322..eb2e1106b5 100644
  namespace android {
  namespace init {
  
-@@ -115,6 +119,10 @@ void ColdBoot::Run() {
-     runner->Wait();
- 
-     android::base::SetProperty(kColdBootDoneProp, "true");
-+
+@@ -123,6 +127,9 @@ void ColdBoot::Run() {
+     if constexpr (flags::enable_threadpool_coldboot()) {
+         mallopt(M_PURGE_ALL, 0);
+     }
 +    // Halium: create old /dev/.coldboot_done as well since it's relied on by scripts
 +    close(open(COLDBOOT_DONE, O_WRONLY | O_CREAT | O_CLOEXEC, 0000));
 +

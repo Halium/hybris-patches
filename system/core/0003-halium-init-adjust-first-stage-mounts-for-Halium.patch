@@ -12,10 +12,10 @@ Signed-off-by: Eugenio Paolantonio (g7) <me@medesimo.eu>
  2 files changed, 28 insertions(+), 8 deletions(-)
 
 diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
-index e3ff6bc65e..8c7a145a17 100644
+index 4074d8a..01a85b3 100644
 --- a/init/first_stage_init.cpp
 +++ b/init/first_stage_init.cpp
-@@ -402,14 +402,28 @@ int FirstStageMain(int argc, char** argv) {
+@@ -403,14 +403,28 @@ int FirstStageMain(int argc, char** argv) {
      // should be done in rc files.
      // Mount staging areas for devices managed by vold
      // See storage config details at http://source.android.com/devices/storage/
@@ -48,7 +48,7 @@ index e3ff6bc65e..8c7a145a17 100644
  
      // /debug_ramdisk is used to preserve additional files from the debug ramdisk
      CHECKCALL(mount("tmpfs", "/debug_ramdisk", "tmpfs", MS_NOEXEC | MS_NOSUID | MS_NODEV,
-@@ -540,7 +554,9 @@ int FirstStageMain(int argc, char** argv) {
+@@ -552,7 +566,9 @@ int FirstStageMain(int argc, char** argv) {
  
      if (IsRecoveryMode()) {
          LOG(INFO) << "First stage mount skipped (recovery mode)";
@@ -59,20 +59,20 @@ index e3ff6bc65e..8c7a145a17 100644
          if (!fsm) {
              fsm = CreateFirstStageMount(cmdline);
          }
-@@ -555,7 +571,7 @@ int FirstStageMain(int argc, char** argv) {
+@@ -569,7 +585,7 @@ int FirstStageMain(int argc, char** argv) {
          if (!fsm->DoFirstStageMount()) {
              LOG(FATAL) << "Failed to mount required partitions early ...";
          }
 -    }
 +    }*/
  
-     struct stat new_root_info {};
+     struct stat new_root_info{};
      if (stat("/", &new_root_info) != 0) {
 diff --git a/init/init.cpp b/init/init.cpp
-index 1771bbff9a..a5cb1c3913 100644
+index bdb4203..b7c279b 100644
 --- a/init/init.cpp
 +++ b/init/init.cpp
-@@ -852,8 +852,12 @@ static void MountExtraFilesystems() {
+@@ -886,8 +886,12 @@ static void MountExtraFilesystems() {
      if ((x) != 0) PLOG(FATAL) << #x " failed.";
  
      // /apex is used to mount APEXes

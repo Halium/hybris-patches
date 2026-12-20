@@ -14,10 +14,10 @@ Signed-off-by: Muhammad <muhammad23012009@hotmail.com>
  2 files changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/apexd/apexd.cpp b/apexd/apexd.cpp
-index 3a877ac20..2eefe1759 100644
+index 42bac2d..610d489 100644
 --- a/apexd/apexd.cpp
 +++ b/apexd/apexd.cpp
-@@ -3294,10 +3294,12 @@ int OnOtaChrootBootstrap(bool also_include_staged_apexes) {
+@@ -3437,10 +3437,12 @@ int OnOtaChrootBootstrap(bool also_include_staged_apexes) {
        ctx, instance.SelectApexForActivation(), ActivationMode::kOtaChrootMode,
        /*revert_on_error=*/false, /*fallback_on_error=*/true);
    EmitApexInfoList(activate_status.activated, /*is_bootstrap=*/false);
@@ -31,10 +31,10 @@ index 3a877ac20..2eefe1759 100644
  }
  
 diff --git a/apexd/apexd_utils.h b/apexd/apexd_utils.h
-index 691f0d702..419caa294 100644
+index 05a789a..2f7562b 100644
 --- a/apexd/apexd_utils.h
 +++ b/apexd/apexd_utils.h
-@@ -324,10 +324,11 @@ inline android::base::Result<void> SetLastModifiedTime(const std::string& path,
+@@ -302,10 +302,11 @@ inline android::base::Result<uintmax_t> GetFileSize(
  }
  
  inline android::base::Result<void> RestoreconPath(const std::string& path) {

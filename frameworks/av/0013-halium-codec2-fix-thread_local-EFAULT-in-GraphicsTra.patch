@@ -24,10 +24,10 @@ Change-Id: Id30050bd935b909e31245301b3d0c47cbae9277d
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/media/codec2/hal/client/GraphicsTracker.cpp b/media/codec2/hal/client/GraphicsTracker.cpp
-index 9b5c1f31c2..790cc89afa 100644
+index 1272ffd..bfbe80d 100644
 --- a/media/codec2/hal/client/GraphicsTracker.cpp
 +++ b/media/codec2/hal/client/GraphicsTracker.cpp
-@@ -650,7 +650,7 @@ void GraphicsTracker::onRequestStop() {
+@@ -632,7 +632,7 @@ void GraphicsTracker::onRequestStop() {
  
  void GraphicsTracker::writeIncDequeueableLocked(int inc) {
      CHECK(inc > 0 && inc < kMaxDequeueMax);
@@ -36,7 +36,7 @@ index 9b5c1f31c2..790cc89afa 100644
      if (mStopped) { // reading end closed;
          return;
      }
-@@ -675,7 +675,7 @@ void GraphicsTracker::writeIncDequeueableLocked(int inc) {
+@@ -657,7 +657,7 @@ void GraphicsTracker::writeIncDequeueableLocked(int inc) {
  
  void GraphicsTracker::drainDequeueableLocked(int dec) {
      CHECK(dec > 0 && dec < kMaxDequeueMax);

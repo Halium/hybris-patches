@@ -10,7 +10,7 @@ Change-Id: I90b4af9d9e6b23cccafb659931a8e85b8bae091a
  1 file changed, 1 insertion(+)
 
 diff --git a/libdl/libdl_cfi.cpp b/libdl/libdl_cfi.cpp
-index 5b25e3bdc..51e10a32e 100644
+index 5b25e3b..51e10a3 100644
 --- a/libdl/libdl_cfi.cpp
 +++ b/libdl/libdl_cfi.cpp
 @@ -71,6 +71,7 @@ static uintptr_t cfi_check_addr(uint16_t v, void* Ptr) {

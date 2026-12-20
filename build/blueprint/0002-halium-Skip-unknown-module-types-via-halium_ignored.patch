@@ -15,10 +15,10 @@ Change-Id: I613a80550619e1152d05ab85b05a3d879fe0d0cb
  2 files changed, 9 insertions(+), 1 deletion(-)
 
 diff --git a/context.go b/context.go
-index 37e949b..a89dbc4 100644
+index 2df45d4..8b2da6e 100644
 --- a/context.go
 +++ b/context.go
-@@ -1882,6 +1882,12 @@ func processModuleDef(moduleDef *parser.Module,
+@@ -2220,6 +2220,12 @@ func processModuleDef(moduleDef *parser.Module,
  			return nil, nil
  		}
  

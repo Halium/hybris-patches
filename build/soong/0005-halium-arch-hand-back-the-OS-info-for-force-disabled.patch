@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 17:51:50 +0100
+Subject: [PATCH] (halium) arch: hand back the OS info for force-disabled
+ modules
+
+Android 17 changed osTransitionMutator.split() and archTransitionMutator.split()
+to return the provider value instead of setting it, so the two Halium early
+returns for force-disabled modules no longer compiled. Return the same
+Device/Android entry the OS one used to set, and nil for the arch one.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I853bd5578c1b4a9ebc57866213f4e3a37532e61c
+---
+ android/arch.go | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/android/arch.go b/android/arch.go
+index fc9d32f..4b294c1 100644
+--- a/android/arch.go
++++ b/android/arch.go
+@@ -468,11 +468,10 @@ func (o *osTransitionMutator) split(ctx BaseModuleContext) ([]string, *allOsInfo
+ 	// Mutate() doesn't panic if a parent dependency propagates an "android"
+ 	// variation onto this module via the transition mechanism.
+ 	if base.commonProperties.ForcedDisabled {
+-		SetProvider(ctx, allOsProvider, &allOsInfo{
++		return []string{""}, &allOsInfo{
+ 			Os:         map[string]OsType{Android.String(): Android},
+ 			Variations: []string{Android.String()},
+-		})
+-		return []string{""}
++		}
+ 	}
+ 
+ 	moduleOSList := moduleOSList(ctx, base)
+@@ -754,7 +753,7 @@ func (a *archTransitionMutator) split(ctx BaseModuleContext) ([]string, *allArch
+ 	// evaluate select { os/arch: ... } expressions before the OS/arch
+ 	// transition has been applied to all modules, causing a panic.
+ 	if base.commonProperties.ForcedDisabled {
+-		return []string{""}
++		return []string{""}, nil
+ 	}
+ 
+ 	os := base.commonProperties.CompileOS

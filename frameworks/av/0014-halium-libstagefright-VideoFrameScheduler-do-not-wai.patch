@@ -10,7 +10,7 @@ Change-Id: I27415aeb946affce117f2b255dad33dba71a24ec
  1 file changed, 2 insertions(+), 20 deletions(-)
 
 diff --git a/media/libstagefright/VideoFrameScheduler.cpp b/media/libstagefright/VideoFrameScheduler.cpp
-index de8e425652..5ff2930828 100644
+index de8e425..5ff2930 100644
 --- a/media/libstagefright/VideoFrameScheduler.cpp
 +++ b/media/libstagefright/VideoFrameScheduler.cpp
 @@ -39,26 +39,8 @@ void VideoFrameScheduler::updateVsync() {

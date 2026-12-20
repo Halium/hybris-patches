@@ -6,13 +6,13 @@ Subject: [PATCH] (halium) system/core: make sure we can write to all the
 
 Change-Id: Ied66c078460bbfdfb02495adcd50dc34973bad8b
 ---
- fs_mgr/fs_mgr_dm_linear.cpp | 3 +++
+ fs_mgr_dm_linear.cpp | 3 +++
  1 file changed, 3 insertions(+)
 
-diff --git a/fs_mgr/fs_mgr_dm_linear.cpp b/fs_mgr/fs_mgr_dm_linear.cpp
-index e205e5a7e9..dc3cb03f29 100644
---- a/fs_mgr/fs_mgr_dm_linear.cpp
-+++ b/fs_mgr/fs_mgr_dm_linear.cpp
+diff --git a/fs_mgr_dm_linear.cpp b/fs_mgr_dm_linear.cpp
+index e205e5a..dc3cb03 100644
+--- a/fs_mgr_dm_linear.cpp
++++ b/fs_mgr_dm_linear.cpp
 @@ -243,6 +243,9 @@ bool CreateLogicalPartition(CreateLogicalPartitionParams params, std::string* pa
          return false;
      }

@@ -11,7 +11,7 @@ Change-Id: I2ab18c1ace3a2ab7c2aaf4ef0bb34bd9a957c359
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/media/mediaserver/Android.bp b/media/mediaserver/Android.bp
-index b5124d07d0..22cffee01b 100644
+index b5124d0..22cffee 100644
 --- a/media/mediaserver/Android.bp
 +++ b/media/mediaserver/Android.bp
 @@ -86,7 +86,7 @@ mediaserver_cc_binary {

@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sat, 19 Dec 2026 17:51:51 +0100
+Subject: [PATCH] (halium) init: selinux_check_access_lock is no longer used
+
+Both SELinux checks that take the lock are disabled for Halium, and Android 17
+builds init with -Werror,-Wunused-variable on it. Mark it maybe_unused rather
+than remove it, to keep the diff against upstream small.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Change-Id: I937c9fe1e736091e7b387e7a4284e820980abf89
+---
+ init/property_service.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/init/property_service.cpp b/init/property_service.cpp
+index dfb0c81..55d3f85 100644
+--- a/init/property_service.cpp
++++ b/init/property_service.cpp
+@@ -110,7 +110,8 @@ static int from_init_socket = -1;
+ static int init_socket = -1;
+ static bool accept_messages = false;
+ [[clang::no_destroy]] static std::mutex accept_messages_lock;
+-[[clang::no_destroy]] static std::mutex selinux_check_access_lock;
++// Halium: the two SELinux checks that took this lock are disabled below.
++[[clang::no_destroy, maybe_unused]] static std::mutex selinux_check_access_lock;
+ [[clang::no_destroy]] static std::thread property_service_thread;
+ [[clang::no_destroy]] static std::thread property_service_for_system_thread;
+ 

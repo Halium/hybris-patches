@@ -16,7 +16,7 @@ Signed-off-by: Ondrej Kubik <ondrej.kubik@canonical.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/rootdir/ueventd.rc b/rootdir/ueventd.rc
-index 2ff86a5e9b..d6cb4217fb 100644
+index 80ef6a1..c65fe2d 100644
 --- a/rootdir/ueventd.rc
 +++ b/rootdir/ueventd.rc
 @@ -2,7 +2,7 @@ import /vendor/etc/ueventd.rc

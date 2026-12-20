@@ -11,7 +11,7 @@ Signed-off-by: Simonas Leleiva <simonas.leleiva@jollamobile.com>
  1 file changed, 5 insertions(+), 5 deletions(-)
 
 diff --git a/opengl/libs/EGL/Loader.cpp b/opengl/libs/EGL/Loader.cpp
-index 567022c12f..481fc2aa25 100644
+index f4f32ba..79b185a 100644
 --- a/opengl/libs/EGL/Loader.cpp
 +++ b/opengl/libs/EGL/Loader.cpp
 @@ -58,9 +58,9 @@ namespace android {
@@ -26,7 +26,7 @@ index 567022c12f..481fc2aa25 100644
  #endif
  #endif
  
-@@ -347,13 +347,13 @@ void* Loader::open(egl_connection_t* cnx) {
+@@ -372,13 +372,13 @@ void* Loader::open(egl_connection_t* cnx) {
                          HAL_SUBNAME_KEY_PROPERTIES[2]);
  
      if (!cnx->libEgl) {

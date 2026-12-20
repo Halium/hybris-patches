@@ -12,7 +12,7 @@ Signed-off-by: Ondrej Kubik <ondrej.kubik@canonical.com>
  2 files changed, 7 insertions(+), 2 deletions(-)
 
 diff --git a/cmds/servicemanager/ServiceManager.cpp b/cmds/servicemanager/ServiceManager.cpp
-index 57a0817c19..9ca1c3e270 100644
+index 0697c36..324ec48 100644
 --- a/cmds/servicemanager/ServiceManager.cpp
 +++ b/cmds/servicemanager/ServiceManager.cpp
 @@ -515,9 +515,10 @@ Status ServiceManager::addService(const std::string& name, const sp<IBinder>& bi
@@ -29,7 +29,7 @@ index 57a0817c19..9ca1c3e270 100644
      std::optional<std::string> accessorName;
      if (auto status = canAddService(ctx, name, &accessorName); !status.isOk()) {
 diff --git a/libs/binder/IServiceManager.cpp b/libs/binder/IServiceManager.cpp
-index 0a564aa0fb..8c922c811c 100644
+index 0a564aa..8c922c8 100644
 --- a/libs/binder/IServiceManager.cpp
 +++ b/libs/binder/IServiceManager.cpp
 @@ -483,6 +483,8 @@ bool checkCallingPermission(const String16& permission)

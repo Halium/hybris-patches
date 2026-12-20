@@ -12,12 +12,12 @@ Change-Id: I69904b8b0b49400cb952f3ac340343751756f9e0
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/libs/gui/Android.bp b/libs/gui/Android.bp
-index 449692cb62..4cc87a7c69 100644
+index 1e17a57..f0d6ce9 100644
 --- a/libs/gui/Android.bp
 +++ b/libs/gui/Android.bp
-@@ -346,10 +346,12 @@ cc_defaults {
-         "--header-filter=^.*frameworks/native/libs/gui/.*.h$",
+@@ -403,10 +403,12 @@ cc_defaults {
      ],
+ 
      static_libs: [
 -        "libgui_aidl_static",
          "libgui_window_info_static",

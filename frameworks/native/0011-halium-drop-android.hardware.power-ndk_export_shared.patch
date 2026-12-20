@@ -12,7 +12,7 @@ Signed-off-by: Muhammad <muhammad23012009@hotmail.com>
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/services/powermanager/Android.bp b/services/powermanager/Android.bp
-index 43c124578c..e1ab093ae4 100644
+index 43c1245..e1ab093 100644
 --- a/services/powermanager/Android.bp
 +++ b/services/powermanager/Android.bp
 @@ -9,7 +9,6 @@ package {

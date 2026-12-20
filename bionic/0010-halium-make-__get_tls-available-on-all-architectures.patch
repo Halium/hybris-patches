@@ -10,7 +10,7 @@ Change-Id: I71d6c094cc3f4cd6f5444ac063c3e7d1847bbbbf
  1 file changed, 7 insertions(+), 6 deletions(-)
 
 diff --git a/libc/bionic/ndk_cruft.cpp b/libc/bionic/ndk_cruft.cpp
-index 0689000e5..a8cbccbcc 100644
+index 4655e5f..97199c9 100644
 --- a/libc/bionic/ndk_cruft.cpp
 +++ b/libc/bionic/ndk_cruft.cpp
 @@ -28,6 +28,12 @@

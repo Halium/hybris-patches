@@ -12,10 +12,10 @@ Change-Id: I322d3743a85d55273cf90e78faf662e53c6a1376
  1 file changed, 5 insertions(+)
 
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 698446b132..8b2aad260a 100644
+index 0160edb..d6672c9 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
-@@ -508,6 +508,11 @@ on init
+@@ -518,6 +518,11 @@ on init
      start hwservicemanager
      start vndservicemanager
  
